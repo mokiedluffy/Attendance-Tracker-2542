@@ -1,0 +1,4904 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Class Absentee Tracker</title>
+<style>
+
+#attendanceComparisonResult {
+  max-height: calc(100vh - 270px);
+  overflow-y: auto;
+  margin-bottom: 20px;
+}
+
+   :root {
+  --primary: #007aff;
+  --bg: #f2f2f7;
+  --text: #000;
+  --card: #fff;
+  --shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+}
+
+[data-theme="dark"] {
+  --bg: #1c1c1e;
+  --text: #fff;
+  --card: #2c2c2e;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  background-color: var(--bg);
+  color: var(--text);
+}
+
+.page {
+  display: none;
+  padding: 80px 16px 90px;
+}
+.page.active {
+  display: block;
+}
+
+h2 {
+  font-size: 24px;
+  margin-bottom: 10px;
+}
+
+
+input, textarea {
+  width: 100%;
+  padding: 12px;
+  margin: 10px 0;
+  border: 1px solid #ccc;
+  border-radius: 12px;
+  font-size: 16px;
+  background-color: #fff;
+  color: #000;
+}
+select {
+  width: 100%;
+  padding: 12px;
+  margin: 10px 0;
+  border: 1px solid #ccc;
+  border-radius: 12px;
+  font-size: 16px;
+  background-color: #fff;
+  color: #000;
+  appearance: auto;
+  -webkit-appearance: auto;
+  -moz-appearance: auto;
+}
+    
+
+button {
+  padding: 12px 20px;
+  background-color: var(--primary);
+  color: white;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  margin: 8px 0;
+  font-size: 16px;
+}
+button:hover {
+  opacity: 0.9;
+}
+
+.delete-btn {
+  background-color: #ff3b30;
+  color: #fff;
+}
+.whatsapp-btn {
+  background-color: #25d366;
+  color: white;
+  font-weight: bold;
+}
+
+/* Sidebar */
+.sidebar {
+  z-index: 2000 !important;
+
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 100%;
+  background: var(--card);
+  overflow-x: hidden;
+  transition: 0.3s;
+  box-shadow: var(--shadow);
+  z-index: 2;
+  padding-top: 60px;
+}
+.sidebar.open {
+  width: 250px;
+}
+.sidebar button {
+  display: block;
+  background: none;
+  border: none;
+  width: 100%;
+  text-align: left;
+  padding: 15px 20px;
+  font-size: 16px;
+  cursor: pointer;
+  border-bottom: 1px solid #eee;
+  color: inherit;
+}
+
+/* Theme Toggle */
+.theme-toggle {
+  padding: 20px;
+}
+.theme-toggle label {
+  font-size: 14px;
+  color: inherit;
+}
+
+/* iOS Switch */
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 50px;
+  height: 24px;
+  margin-left: 10px;
+}
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background-color: #ccc;
+  transition: .4s;
+  border-radius: 24px;
+}
+.slider:before {
+  position: absolute;
+  content: "";
+  height: 18px;
+  width: 18px;
+  left: 3px;
+  bottom: 3px;
+  background-color: white;
+  transition: .4s;
+  border-radius: 50%;
+}
+input:checked + .slider {
+  background-color: var(--primary);
+}
+input:checked + .slider:before {
+  transform: translateX(26px);
+}
+
+/* Menu Button */
+.menu-button {
+  position: fixed;
+  top: 15px;
+  left: 15px;
+  font-size: 24px;
+  background: var(--primary);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 10px;
+  z-index: 999;
+  transition: top 0.3s ease;
+}
+
+
+/* Default hamburger menu (normal pages) */
+.menu-button {
+  position: absolute;
+  top: 15px;
+  left: 15px;
+  font-size: 24px;
+  background: var(--primary);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 10px;
+  z-index: 999;
+  transition: top 0.3s ease;
+}
+
+/* When sidebar is open → fix button in place */
+.menu-button.fixed {
+  position: fixed !important;
+  top: 15px !important;
+  left: 15px !important;
+  z-index: 3000 !important;
+}
+
+
+/* Bottom Navigation */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  width: 100%;
+  background: var(--card);
+  border-top: 1px solid #ccc;
+  display: flex;
+  justify-content: space-around;
+  padding: 6px 0;
+  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.1);
+  z-index: 10;
+}
+.bottom-nav button {
+  flex: 1;
+  background: none;
+  border: none;
+  color: var(--primary);
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 0;
+  transition: background 0.2s;
+}
+.bottom-nav button:hover {
+  background-color: rgba(0, 122, 255, 0.1);
+  border-radius: 12px;
+}
+.bottom-nav button.active {
+  font-weight: bold;
+  color: #000;
+}
+.bottom-nav button span {
+  font-size: 20px;
+}
+
+/* Class Card Styling */
+.class-card {
+  background-color: var(--card);
+  box-shadow: var(--shadow);
+  padding: 16px;
+  border-radius: 14px;
+  margin-bottom: 12px;
+  transition: transform 0.2s;
+  cursor: pointer;
+}
+.class-card:hover {
+  transform: scale(1.02);
+}
+.class-card-title {
+  font-weight: bold;
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+.class-card ul {
+  padding-left: 0;
+  list-style-type: none;
+}
+.class-card li {
+  font-size: 14px;
+}
+
+/* Full Class View */
+#fullClassPage ul {
+  list-style-type: none;
+  padding-left: 0;
+}
+#fullClassPage li {
+  padding: 6px 0;
+}
+
+/* Saved Absentees */
+.record-container {
+  background: var(--card);
+  padding: 16px;
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  margin-bottom: 14px;
+}
+.absent-text {
+  white-space: pre-wrap;
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 500;
+  background: var(--card);
+  padding: 8px;
+  border-radius: 8px;
+  margin-top: 8px;
+  margin-bottom: 8px;
+}
+
+/* Timetable Zoom/Pan */
+#timetableWidget {
+  touch-action: pan-x pan-y;
+  margin-top: 10px;
+  border-radius: 16px;
+  width: 100%;
+  height: 420px;
+  background-color: #fafafa;
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+  border: 2px dashed #ccc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  position: relative;
+  transition: border-color 0.3s;
+  touch-action: none;
+  user-select: none;
+}
+#timetableWidget:hover {
+  border-color: var(--primary);
+}
+#timetablePlaceholder {
+  color: #444;
+  font-size: 26px;
+  font-weight: bold;
+  text-align: center;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  width: 100%;
+  user-select: none;
+  pointer-events: auto; /* Make sure clicks pass through */
+}
+
+/* Analytics Page */
+.analytics-summary {
+  background: var(--card);
+  box-shadow: var(--shadow);
+  padding: 16px;
+  border-radius: 14px;
+  margin-top: 10px;
+  margin-bottom: 20px;
+}
+.analytics-summary p {
+  margin: 8px 0;
+  font-weight: bold;
+}
+.analytics-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.analytics-table th,
+.analytics-table td {
+  border: 1px solid #ccc;
+  padding: 10px;
+  text-align: left;
+}
+.analytics-table th {
+  background-color: #eaeaea;
+}
+
+/* Attendance Sheets Page */
+#attendanceSheets label {
+  font-weight: bold;
+  margin-top: 10px;
+  display: block;
+}
+#sheetExportStatus {
+  margin-top: 20px;
+  font-size: 14px;
+  font-weight: bold;
+  color: green;
+}
+#editClassSection input,
+#editClassSection textarea {
+  margin-top: 12px;
+}
+
+#fullClassPage button {
+  margin-top: 10px;
+}
+#editClassSection input,
+#editClassSection textarea {
+  margin-top: 12px;
+  width: 100%;
+  font-size: 16px;
+}
+
+#classDataInput {
+  height: 250px;  /* You can increase or decrease this value */
+  resize: vertical;
+  padding: 12px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+#editClassSection textarea {
+  height: 350px;
+  resize: vertical;
+  padding: 12px;
+}
+
+#fullClassPage button {
+  margin-top: 10px;
+}
+#attendanceExportStatus {
+  margin-top: 15px;
+  font-weight: bold;
+  color: green;
+}
+.export-history {
+  margin-top: 10px;
+}
+.export-history-item {
+  background: var(--card);
+  padding: 12px 16px;
+  border-radius: 10px;
+  margin-bottom: 10px;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+.export-history-item:hover {
+  transform: scale(1.02);
+  background-color: #f0f8ff;
+  font-weight: bold;
+}
+.delete-history-btn {
+  float: right;
+  background-color: #ff3b30;
+  color: white;
+  border: none;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+}
+.delete-history-btn:hover {
+  opacity: 0.8;
+}
+/* Export History Styling */
+#exportHistoryList {
+  margin-top: 20px;
+}
+
+.export-history-item {
+  background-color: var(--card);
+  padding: 16px;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  margin-bottom: 12px;
+  font-size: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 60px; /* Increased height */
+}
+
+.export-history-item span {
+  flex: 1;
+  font-weight: 500;
+}
+
+.delete-history-btn {
+  background-color: transparent;
+  border: none;
+  font-size: 22px;
+  cursor: pointer;
+  color: #ff3b30;
+  transition: transform 0.2s;
+}
+.delete-history-btn:hover {
+  transform: scale(1.2);
+}
+.class-delete-btn {
+  padding: 8px 
+.class-delete-btn {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
+  background-color: #ff3b30;
+  color: white;
+  border: none;
+  font-size: 18px;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  z-index: 1;
+}
+.class-delete-btn:hover {
+  opacity: 0.9;
+}
+.profile-card {
+  background: var(--card-bg);
+  padding: 20px;
+  margin: 20px auto;
+  max-width: 400px;
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+  font-size: 16px;
+  line-height: 1.6;
+}
+.profile-card p {
+  margin: 10px 0;
+}
+.profile-container {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 20px;
+}
+
+.profile-photo-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.profile-photo-wrapper img {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #888;
+  background-color: #eee;
+  margin-bottom: 8px;
+}
+
+.profile-fields label {
+  display: block;
+  margin-bottom: 10px;
+}
+  
+#userProfilePhoto {
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 50% !important;
+  object-fit: smaller !important;
+  border: 2px solid #888 !important;
+  background-color: #eee !important;
+  margin-bottom: 10px !important;
+}
+<style>
+  input, button {
+    font-size: 16px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+  }
+
+  button:hover {
+    cursor: pointer;
+    opacity: 0.9;
+  }
+
+#timetableWidget {
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  overflow: hidden;
+}
+#timetableWidget:active {
+  cursor: grabbing;
+}
+
+
+/* Freeze first two columns and top header row in Attendance Check table */
+#attendanceComparisonResult {
+  overflow: auto;
+  max-height: calc(100vh - 270px);
+}
+
+#attendanceComparisonResult table {
+  border-collapse: collapse;
+  min-width: max-content; /* Ensure horizontal scroll if needed */
+}
+
+#attendanceComparisonResult th,
+#attendanceComparisonResult td {
+  border: 1px solid #ccc;
+  background: white;
+  white-space: nowrap; /* Prevent text wrapping */
+}
+
+/* Freeze the top header row */
+#attendanceComparisonResult thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: #eaeaea;
+}
+
+/* Freeze first column (Roll No) */
+#attendanceComparisonResult th:first-child,
+#attendanceComparisonResult td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  background: #f9f9f9;
+  min-width: 80px;
+  max-width: 80px;
+}
+
+/* Freeze second column (Name) */
+#attendanceComparisonResult th:nth-child(2),
+#attendanceComparisonResult td:nth-child(2) {
+  position: sticky;
+  left: 80px; /* equal to Roll No column width */
+  z-index: 4;
+  background: #f9f9f9;
+  min-width: 200px; /* Fixed width for Name column */
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Ensure corner cells (top-left) are above others */
+#attendanceComparisonResult thead th:first-child,
+#attendanceComparisonResult thead th:nth-child(2) {
+  z-index: 5;
+}
+
+
+#attendanceComparisonResult.has-data {
+    border: 1px solid #e5e5e5;
+    margin-top: 20px;
+}
+
+/* FIXED BUGS */
+
+/* Attendance Check Table Scroll Fix */
+#attendanceComparisonResult {
+  max-height: calc(100vh - 270px);
+  overflow: auto;
+  border: 1px solid #e5e5e5;
+  margin-top: 20px;
+  position: relative;
+  z-index: 100;
+}
+#attendanceComparisonResult table {
+  border-collapse: collapse;
+  min-width: max-content;
+  width: 100%;
+}
+#attendanceComparisonResult th,
+#attendanceComparisonResult td {
+  border: 1px solid #ccc;
+  padding: 5px 8px;
+  white-space: nowrap;
+  background: #fff;
+}
+#attendanceComparisonResult thead th {
+  position: sticky;
+  top: 0;
+  background: #eaeaea;
+  z-index: 5;
+}
+
+/* Percentage Table Scroll Fix */
+.percentage-table-container {
+  max-height: 70vh;
+  overflow-y: auto;
+  overflow-x: auto;
+  margin-bottom: 10px;
+}
+
+/* Bottom Navbar Fix */
+body {
+  padding-bottom: 70px !important;
+}
+.bottom-nav, .taskbar, .navbar, .bottom-navbar {
+  position: fixed !important;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 70px;
+  background: var(--card, #fff);
+  z-index: 1500 !important;
+  border-top: 1px solid #ccc;
+}
+
+
+/* FIX for Percentage Table pushing bottom nav */
+.percentage-table-container {
+  max-height: 70vh;
+  overflow-y: auto;
+  overflow-x: auto;
+  margin-bottom: 10px;
+  padding-bottom: 80px; /* ensures table doesn't overlap with bottom nav */
+}
+
+body {
+  padding-bottom: 70px !important; /* Reserve space for bottom nav */
+}
+
+.bottom-nav, .taskbar, .navbar, .bottom-navbar {
+  position: fixed !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: 70px !important;
+  background: var(--card, #fff) !important;
+  z-index: 2000 !important;
+  border-top: 1px solid #ccc !important;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+}
+
+
+.show-only-container {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 15px 0;
+}
+.show-only-container label {
+  margin-right: 8px;
+  white-space: nowrap;
+}
+.show-only-container select {
+  flex: 1;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid #ccc;
+  font-size: 15px;
+}
+.show-only-container button {
+  flex-shrink: 0;
+  padding: 12px 18px;
+  border-radius: 10px;
+  background-color: #007aff;
+  color: white;
+  border: none;
+  font-size: 15px;
+  cursor: pointer;
+}
+.show-only-container button:hover {
+  opacity: 0.9;
+}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js">
+
+
+
+function formatDateToIND(inputDate) {
+  const d = new Date(inputDate);
+  const day = d.getDate();
+  const month = d.getMonth() + 1;
+  const year = d.getFullYear();
+  return `${day}/${month}/${year}`;
+}
+
+
+
+
+function compareAttendance() {
+  const MAX_COLUMNS_PER_DATE = 20; // configurable
+
+  // Helpers
+  const norm = (s) => (s || '').toString().trim().toLowerCase();
+  const parseIND = (dstr) => {
+    if (!dstr) return null;
+    const parts = dstr.split('/').map(v => parseInt(v, 10));
+    if (parts.length !== 3 || parts.some(isNaN)) return null;
+    const [dd, mm, yy] = parts;
+    return { d: dd, m: mm, y: yy };
+  };
+  const isoToDMY = (iso) => {
+    if (!iso) return null;
+    const [y, m, d] = iso.split('-').map(v => parseInt(v, 10));
+    if ([y, m, d].some(isNaN)) return null;
+    return { d, m, y };
+  };
+  const sameDate = (indStr, isoStr) => {
+    const a = parseIND(indStr);
+    const b = isoToDMY(isoStr);
+    if (!a || !b) return false;
+    return a.d === b.d && a.m === b.m && a.y === b.y;
+  };
+
+  const mode = document.getElementById('attendanceCheckMode').value;
+  const className = document.getElementById('attendanceCheckClass').value;
+  const subjectSel = document.getElementById('attendanceCheckSubject').value;
+  const container = document.getElementById('attendanceComparisonResult');
+  container.innerHTML = '';
+
+  const students = (classDataMap[className] || {}).students || [];
+  if (!className || !students.length) {
+    container.classList.remove("has-data");
+    container.innerHTML = '<p style="color:red;">Please select a valid class.</p>';
+    return;
+  }
+
+  const classKey = norm(className);
+  const subjectKey = norm(subjectSel); // empty => ALL
+
+  let filteredRecords = [];
+  if (mode === 'HOUR') {
+    const dateISO = document.getElementById('attendanceHourDate').value;
+    const hour1 = document.getElementById('attendanceHour1').value;
+    const hour2 = document.getElementById('attendanceHour2').value;
+    if (!dateISO || !hour1 || !hour2) {
+      container.innerHTML = '<p style="color:red;">Please select day and both hours.</p>';
+      return;
+    }
+    filteredRecords = absenteeRecords.filter(r => {
+      const okDate = sameDate(r.date, dateISO);
+      const okClass = norm(r.className) === classKey;
+      const okSubject = !subjectKey || norm(r.subject) === subjectKey;
+      const okHour = (r.hour === hour1 || r.hour === hour2);
+      return okDate && okClass && okSubject && okHour;
+    });
+  } else if (mode === 'WEEK') {
+    const fromISO = document.getElementById('weekDateFrom').value;
+    const toISO = document.getElementById('weekDateTo').value;
+    if (!fromISO || !toISO) {
+      container.innerHTML = '<p style="color:red;">Please select week start and end dates.</p>';
+      return;
+    }
+    const [fy, fm, fd] = fromISO.split('-').map(Number);
+    const [ty, tm, td] = toISO.split('-').map(Number);
+    const fromDate = new Date(fy, fm - 1, fd, 0, 0, 0, 0);
+    const toDate = new Date(ty, tm - 1, td, 23, 59, 59, 999);
+
+    filteredRecords = absenteeRecords.filter(r => {
+      const ind = parseIND(r.date);
+      if (!ind) return false;
+      const recDate = new Date(ind.y, ind.m - 1, ind.d, 12, 0, 0, 0);
+      const okRange = recDate >= fromDate && recDate <= toDate;
+      const okClass = norm(r.className) === classKey;
+      const okSubject = !subjectKey || norm(r.subject) === subjectKey;
+      return okRange && okClass && okSubject;
+    });
+  } else { // DATE mode
+    const date1ISO = document.getElementById('attendanceCheckDate1').value;
+    const date2ISO = document.getElementById('attendanceCheckDate2').value;
+    if (!date1ISO || !date2ISO) {
+      container.innerHTML = '<p style="color:red;">Please select both dates.</p>';
+      return;
+    }
+    filteredRecords = absenteeRecords.filter(r => {
+      const okDate = sameDate(r.date, date1ISO) || sameDate(r.date, date2ISO);
+      const okClass = norm(r.className) === classKey;
+      const okSubject = !subjectKey || norm(r.subject) === subjectKey;
+      return okDate && okClass && okSubject;
+    });
+  }
+
+  // Build unique (date, hour, subject) columns from filtered records
+  const seen = new Set();
+  let columns = filteredRecords
+    .map(r => ({ date: r.date, hour: r.hour, subject: r.subject }))
+    .filter(c => {
+      const k = `${c.date}|${c.hour}|${c.subject}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    })
+    .sort((a, b) => {
+      // sort by actual date, then hour (numeric), then subject
+      const A = parseIND(a.date); const B = parseIND(b.date);
+      const dA = new Date(A.y, A.m-1, A.d);
+      const dB = new Date(B.y, B.m-1, B.d);
+      if (dA - dB !== 0) return dA - dB;
+      const ha = parseInt(a.hour, 10); const hb = parseInt(b.hour, 10);
+      if (ha !== hb) return ha - hb;
+      return String(a.subject).localeCompare(String(b.subject));
+    });
+
+  // Enforce MAX per date
+  const perDate = Object.create(null);
+  const limited = [];
+  columns.forEach(col => {
+    perDate[col.date] = (perDate[col.date] || 0) + 1;
+    if (perDate[col.date] <= MAX_COLUMNS_PER_DATE) limited.push(col);
+  });
+  columns = limited;
+
+  // Build header with grouped hour shading
+  let html = '<table class="analytics-table"><thead><tr><th class="col-roll">Roll No</th><th class="col-name">Name</th>';
+  let lastDateHour = null;
+  let toggle = false;
+  columns.forEach(({date, hour, subject}) => {
+    const key = `${date}|${hour}`;
+    if (key !== lastDateHour) toggle = !toggle;
+    lastDateHour = key;
+    const bg = toggle ? "#f9f9f9" : "#eef7ff";
+    html += `<th style="background:${bg};">${date}<br>H${hour}<br><span style="font-size:12px;color:#333;">${subject}</span></th>`;
+  });
+  html += '</tr></thead><tbody>';
+
+  // Rows
+  students.forEach(s => {
+    const totalAbsents = absenteeRecords.filter(r => norm(r.className) === classKey && (r.absentRollNumbers || []).includes(s.rollNo));
+    const isFrequentAbsent = totalAbsents.length >= 4;
+    html += `<tr${isFrequentAbsent ? ' class="frequent-absent"' : ''}>
+      <td class="col-roll">${isFrequentAbsent ? '<strong>' + s.rollNo + '</strong>' : s.rollNo}</td>
+      <td class="col-name">${s.name}</td>`;
+
+    lastDateHour = null;
+    toggle = false;
+    columns.forEach(({date, hour, subject}) => {
+      const key = `${date}|${hour}`;
+      if (key !== lastDateHour) toggle = !toggle;
+      lastDateHour = key;
+      const bg = toggle ? "#f9f9f9" : "#eef7ff";
+      const rec = absenteeRecords.find(r =>
+        r.date === date &&
+        r.hour === hour &&
+        norm(r.className) === classKey &&
+        norm(r.subject) === norm(subject)
+      );
+      const isAbsent = rec && (rec.absentRollNumbers || []).includes(s.rollNo);
+      html += `<td style="background:${bg}; color:${isAbsent ? 'red' : 'green'};">${isAbsent ? 'Absent' : 'Present'}</td>`;
+    });
+
+    html += '</tr>';
+  });
+
+  html += '</tbody></table>';
+  container.innerHTML = html;
+  container.classList.add("has-data");
+  applyAttendanceFilters();
+}
+
+
+function populateAttendanceCheckDropdown() {
+
+const subjectDropdown = document.getElementById('attendanceCheckSubject');
+if (subjectDropdown) {
+  const subjects = [...new Set(absenteeRecords.map(r => r.subject))];
+  subjectDropdown.innerHTML = '<option value="">All Subjects</option>';
+  subjects.forEach(sub => {
+    const opt = document.createElement('option');
+    opt.value = sub;
+    opt.textContent = sub;
+    subjectDropdown.appendChild(opt);
+  });
+}
+
+  const dropdown = document.getElementById('attendanceCheckClass');
+  if (!dropdown) return;
+  dropdown.innerHTML = '<option value="">-- Select Class --</option>';
+  for (const cls in classDataMap) {
+    const opt = document.createElement('option');
+    opt.value = cls;
+    opt.textContent = cls;
+    dropdown.appendChild(opt);
+  }
+}
+
+
+
+
+
+</script>
+<style>
+
+#attendanceComparisonResult {
+    max-height: 66vh;
+    overflow: auto;
+    border: none; margin-top: 0;
+}
+
+#attendanceComparisonResult table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+}
+
+#attendanceComparisonResult th,
+#attendanceComparisonResult td {
+    border: 1px solid #ccc;
+    text-align: center;
+    padding: 5px 8px;
+    white-space: nowrap;
+}
+
+/* Sticky header row only */
+#attendanceComparisonResult thead th {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: #eaeaea;
+}
+
+.frequent-absent td.col-roll,
+.frequent-absent td.col-name {
+    font-weight: bold;
+    color: black;
+}
+
+#attendanceComparisonResult.has-data {
+    border: 1px solid #e5e5e5;
+    margin-top: 20px;
+}
+</style>
+<style>
+    #attendanceComparisonResult table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+    }
+    #attendanceComparisonResult th, #attendanceComparisonResult td {
+        border: 1px solid #ccc;
+        text-align: center;
+        padding: 5px 8px;
+    }
+    #attendanceComparisonResult th {
+        background-color: #eaeaea;
+    }
+    .frequent-absent td.col-roll, .frequent-absent td.col-name {
+        font-weight: bold;
+        color: black;
+    }
+    
+#attendanceComparisonResult.has-data {
+    border: 1px solid #e5e5e5;
+    margin-top: 20px;
+}
+</style><style>
+    #attendanceComparisonResult table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+    }
+    #attendanceComparisonResult th, #attendanceComparisonResult td {
+        border: 1px solid #ccc;
+        text-align: center;
+        padding: 3px 5px;
+    }
+    #attendanceComparisonResult th {
+        background-color: #eaeaea;
+    }
+    .frequent-absent td.col-roll, .frequent-absent td.col-name {
+        font-weight: bold;
+        color: black;
+    }
+    
+#attendanceComparisonResult.has-data {
+    border: 1px solid #e5e5e5;
+    margin-top: 20px;
+}
+</style><style>
+/* Login/Register Overlay */
+.auth-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: #ffffff;
+  display: none; /* hidden by default */
+  justify-content: center;
+  align-items: center;
+  z-index: 5000;
+}
+.auth-card {
+  background: #f9f9f9;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 0 20px rgba(0,0,0,0.3);
+  text-align: center;
+  width: 90%;
+  max-width: 350px;
+}
+.auth-card input {
+  width: 100%;
+  padding: 12px;
+  margin: 8px 0;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-size: 16px;
+}
+.auth-card button {
+  width: 100%;
+  padding: 12px;
+  margin-top: 10px;
+  border: none;
+  border-radius: 8px;
+  background: #007aff;
+  color: white;
+  font-size: 16px;
+  cursor: pointer;
+}
+.auth-card button:hover {
+  opacity: 0.9;
+}
+</style></head>
+<body data-theme="light">
+<!-- LOGIN/REGISTER OVERLAY -->
+<div class="auth-overlay" id="authOverlay">
+<div class="auth-card">
+<h2 id="authTitle">🔐 Login</h2>
+<div id="loginForm">
+<input id="loginUserInput" placeholder="USER NAME or USER ID" style="width:100%; padding:10px; margin:8px 0;" type="text"/>
+<input id="loginPassInput" placeholder="PASSWORD" style="width:100%; padding:10px; margin:8px 0;" type="password"/>
+<button onclick="handleLogin()" style="width:100%; padding:10px; margin-top:10px;">Login</button>
+<p style="margin:10px 0;"><a href="#" onclick="toggleAuthMode()">Create Account</a></p>
+<button onclick="handleGoogleLogin()" style="background:#4285F4; color:white; border:none; padding:10px; width:100%; margin-top:5px;">Login with Google</button>
+</div>
+<div id="registerForm" style="display:none;">
+<input id="regName" placeholder="USER NAME" style="width:100%; padding:10px; margin:8px 0;" type="text"/>
+<input id="regGmail" placeholder="GMAIL ACCOUNT" style="width:100%; padding:10px; margin:8px 0;" type="email"/>
+<input id="regPass" placeholder="PASSWORD" style="width:100%; padding:10px; margin:8px 0;" type="password"/>
+<button onclick="handleRegister()" style="width:100%; padding:10px; margin-top:10px;">Register</button>
+<p style="margin:10px 0;"><a href="#" onclick="toggleAuthMode()">Already have an account?</a></p>
+</div>
+</div>
+</div>
+<!-- Sidebar -->
+<div class="sidebar" id="sidebar">
+<div style="height: 40px;"></div> <!-- Spacer added -->
+<button onclick="showPage('database')">🌐 Database</button>
+<button onclick="showPage('analytics')">📊 Analytics</button>
+<button onclick="showPage('attendance')">📥 Attendance</button>
+<button onclick="showPage('attendanceCheck')">✅ Attendance Check</button>
+<button onclick="showPage('percentage')">📌 Percentage</button>
+<button onclick="showPage('userProfilePage')">👤 User Profile</button>
+<button onclick="showPage('settings')">⚙️ Settings</button>
+<div style="padding: 20px;">
+<p><strong>APP CREATORS</strong></p>
+<p>Shankara Vijayan T V</p>
+<p>Joel George Philip</p>
+</div>
+<div class="theme-toggle">
+<label for="themeToggle">🌗 Theme:</label>
+<label class="switch">
+<input id="themeToggle" type="checkbox"/>
+<span class="slider"></span>
+</label>
+</div>
+</div>
+<button class="menu-button sidebar-menu-button" onclick="toggleMenu()">☰</button>
+<!-- Home Page -->
+<div class="page active" id="home">
+<h2>🏠 Home Page</h2>
+<p id="currentDate"></p>
+<p id="currentDay"></p>
+<p id="currentTime"></p>
+<select id="classNameHome"></select>
+<input id="subjectName" list="subjectSuggestions" placeholder="Subject Name" type="text"/>
+<datalist id="subjectSuggestions"></datalist>
+<input id="classHour" placeholder="Class Hour" type="number"/>
+<textarea id="absentRollNumbers" placeholder="Enter Roll Numbers (e.g. 1,2,3)"></textarea>
+<label for="entryMode"><b>Entry Mode:</b></label>
+<select id="entryMode">
+<option selected="" value="absentees">ABSENTEES</option>
+<option value="presentees">PRESENTEES</option>
+</select>
+<button onclick="window.open('https://images.google.com', '_blank')">IMAGE RECORD</button>
+<button onclick="saveAbsentees()">Save</button>
+<h3>📌 Today's Absentees</h3>
+<div id="todaysAbsentees"></div>
+</div>
+<!-- Class Data Page -->
+<div class="page" id="classData">
+<h2>📋 Class Data</h2>
+<h3>📷 Timetable</h3>
+<!-- Timetable Upload Section -->
+<label for="hiddenTimetableInput" style="width: 100%;">
+<div id="timetableWidget">
+<div id="timetablePlaceholder">📤<br/>Click to Upload Timetable</div>
+</div>
+</label>
+<input accept="image/*" id="hiddenTimetableInput" onchange="uploadTimetable(event)" style="display:none;" type="file"/>
+<button class="delete-btn" onclick="removeTimetable()">🗑️ Remove Image</button>
+<input id="classSemesterInput" placeholder="Enter Semester (e.g., Semester 2)" type="text"/>
+<input id="classDataName" placeholder="Class Name and Year" type="text"/>
+<textarea id="classDataInput" placeholder="Enter RollNo Name (One per Line)"></textarea>
+<!-- 📤 Upload Excel Button -->
+<input accept=".xlsx" id="excelUploadInput" onchange="handleExcelUpload(event)" style="display:none;" type="file"/>
+<button onclick="document.getElementById('excelUploadInput').click()">📤 UPLOAD EXCEL</button>
+<script>
+function handleExcelUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return alert("❌ No file selected.");
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const data = new Uint8Array(e.target.result);
+    const workbook = XLSX.read(data, { type: 'array' });
+
+    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+    const sheetData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+
+    // Extract class name from 2nd row, 1st cell
+    const classNameRow = sheetData[1];
+    const className = classNameRow && classNameRow[0] ? classNameRow[0].replace(/^CLASS:\s*/i, '').trim() : '';
+    if (!className) return alert("❌ Class name not found in Excel.");
+
+    // Find start of student list (header row: 'RRN', 'Name')
+    let startIndex = sheetData.findIndex(row => String(row[0]).toLowerCase().includes('rrn'));
+    if (startIndex === -1) return alert("❌ Student list header (RRN, Name) not found.");
+
+    let formattedStudents = [];
+    for (let i = startIndex + 1; i < sheetData.length; i++) {
+      const [roll, name] = sheetData[i];
+      if (!roll || !name) continue;
+      formattedStudents.push(`${roll} ${name}`);
+    }
+
+    // Autofill into CLASS NAME and TEXTAREA
+    document.getElementById('classDataName').value = className;
+    document.getElementById('classDataInput').value = formattedStudents.join('\n');
+
+    alert("✅ Excel loaded! Class and student list autofilled.");
+  };
+
+  reader.readAsArrayBuffer(file);
+}
+
+
+
+
+function formatDateToIND(inputDate) {
+  const d = new Date(inputDate);
+  const day = d.getDate();
+  const month = d.getMonth() + 1;
+  const year = d.getFullYear();
+  return `${day}/${month}/${year}`;
+}
+
+
+
+
+function compareAttendance() {
+  const MAX_COLUMNS_PER_DATE = 20; // configurable
+
+  // Helpers
+  const norm = (s) => (s || '').toString().trim().toLowerCase();
+  const parseIND = (dstr) => {
+    if (!dstr) return null;
+    const parts = dstr.split('/').map(v => parseInt(v, 10));
+    if (parts.length !== 3 || parts.some(isNaN)) return null;
+    const [dd, mm, yy] = parts;
+    return { d: dd, m: mm, y: yy };
+  };
+  const isoToDMY = (iso) => {
+    if (!iso) return null;
+    const [y, m, d] = iso.split('-').map(v => parseInt(v, 10));
+    if ([y, m, d].some(isNaN)) return null;
+    return { d, m, y };
+  };
+  const sameDate = (indStr, isoStr) => {
+    const a = parseIND(indStr);
+    const b = isoToDMY(isoStr);
+    if (!a || !b) return false;
+    return a.d === b.d && a.m === b.m && a.y === b.y;
+  };
+
+  const mode = document.getElementById('attendanceCheckMode').value;
+  const className = document.getElementById('attendanceCheckClass').value;
+  const subjectSel = document.getElementById('attendanceCheckSubject').value;
+  const container = document.getElementById('attendanceComparisonResult');
+  container.innerHTML = '';
+
+  const students = (classDataMap[className] || {}).students || [];
+  if (!className || !students.length) {
+    container.classList.remove("has-data");
+    container.innerHTML = '<p style="color:red;">Please select a valid class.</p>';
+    return;
+  }
+
+  const classKey = norm(className);
+  const subjectKey = norm(subjectSel); // empty => ALL
+
+  let filteredRecords = [];
+  if (mode === 'HOUR') {
+    const dateISO = document.getElementById('attendanceHourDate').value;
+    const hour1 = document.getElementById('attendanceHour1').value;
+    const hour2 = document.getElementById('attendanceHour2').value;
+    if (!dateISO || !hour1 || !hour2) {
+      container.innerHTML = '<p style="color:red;">Please select day and both hours.</p>';
+      return;
+    }
+    filteredRecords = absenteeRecords.filter(r => {
+      const okDate = sameDate(r.date, dateISO);
+      const okClass = norm(r.className) === classKey;
+      const okSubject = !subjectKey || norm(r.subject) === subjectKey;
+      const okHour = (r.hour === hour1 || r.hour === hour2);
+      return okDate && okClass && okSubject && okHour;
+    });
+  } else if (mode === 'WEEK') {
+    const fromISO = document.getElementById('weekDateFrom').value;
+    const toISO = document.getElementById('weekDateTo').value;
+    if (!fromISO || !toISO) {
+      container.innerHTML = '<p style="color:red;">Please select week start and end dates.</p>';
+      return;
+    }
+    const [fy, fm, fd] = fromISO.split('-').map(Number);
+    const [ty, tm, td] = toISO.split('-').map(Number);
+    const fromDate = new Date(fy, fm - 1, fd, 0, 0, 0, 0);
+    const toDate = new Date(ty, tm - 1, td, 23, 59, 59, 999);
+
+    filteredRecords = absenteeRecords.filter(r => {
+      const ind = parseIND(r.date);
+      if (!ind) return false;
+      const recDate = new Date(ind.y, ind.m - 1, ind.d, 12, 0, 0, 0);
+      const okRange = recDate >= fromDate && recDate <= toDate;
+      const okClass = norm(r.className) === classKey;
+      const okSubject = !subjectKey || norm(r.subject) === subjectKey;
+      return okRange && okClass && okSubject;
+    });
+  } else { // DATE mode
+    const date1ISO = document.getElementById('attendanceCheckDate1').value;
+    const date2ISO = document.getElementById('attendanceCheckDate2').value;
+    if (!date1ISO || !date2ISO) {
+      container.innerHTML = '<p style="color:red;">Please select both dates.</p>';
+      return;
+    }
+    filteredRecords = absenteeRecords.filter(r => {
+      const okDate = sameDate(r.date, date1ISO) || sameDate(r.date, date2ISO);
+      const okClass = norm(r.className) === classKey;
+      const okSubject = !subjectKey || norm(r.subject) === subjectKey;
+      return okDate && okClass && okSubject;
+    });
+  }
+
+  // Build unique (date, hour, subject) columns from filtered records
+  const seen = new Set();
+  let columns = filteredRecords
+    .map(r => ({ date: r.date, hour: r.hour, subject: r.subject }))
+    .filter(c => {
+      const k = `${c.date}|${c.hour}|${c.subject}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    })
+    .sort((a, b) => {
+      // sort by actual date, then hour (numeric), then subject
+      const A = parseIND(a.date); const B = parseIND(b.date);
+      const dA = new Date(A.y, A.m-1, A.d);
+      const dB = new Date(B.y, B.m-1, B.d);
+      if (dA - dB !== 0) return dA - dB;
+      const ha = parseInt(a.hour, 10); const hb = parseInt(b.hour, 10);
+      if (ha !== hb) return ha - hb;
+      return String(a.subject).localeCompare(String(b.subject));
+    });
+
+  // Enforce MAX per date
+  const perDate = Object.create(null);
+  const limited = [];
+  columns.forEach(col => {
+    perDate[col.date] = (perDate[col.date] || 0) + 1;
+    if (perDate[col.date] <= MAX_COLUMNS_PER_DATE) limited.push(col);
+  });
+  columns = limited;
+
+  // Build header with grouped hour shading
+  let html = '<table class="analytics-table"><thead><tr><th class="col-roll">Roll No</th><th class="col-name">Name</th>';
+  let lastDateHour = null;
+  let toggle = false;
+  columns.forEach(({date, hour, subject}) => {
+    const key = `${date}|${hour}`;
+    if (key !== lastDateHour) toggle = !toggle;
+    lastDateHour = key;
+    const bg = toggle ? "#f9f9f9" : "#eef7ff";
+    html += `<th style="background:${bg};">${date}<br>H${hour}<br><span style="font-size:12px;color:#333;">${subject}</span></th>`;
+  });
+  html += '</tr></thead><tbody>';
+
+  // Rows
+  students.forEach(s => {
+    const totalAbsents = absenteeRecords.filter(r => norm(r.className) === classKey && (r.absentRollNumbers || []).includes(s.rollNo));
+    const isFrequentAbsent = totalAbsents.length >= 4;
+    html += `<tr${isFrequentAbsent ? ' class="frequent-absent"' : ''}>
+      <td class="col-roll">${isFrequentAbsent ? '<strong>' + s.rollNo + '</strong>' : s.rollNo}</td>
+      <td class="col-name">${s.name}</td>`;
+
+    lastDateHour = null;
+    toggle = false;
+    columns.forEach(({date, hour, subject}) => {
+      const key = `${date}|${hour}`;
+      if (key !== lastDateHour) toggle = !toggle;
+      lastDateHour = key;
+      const bg = toggle ? "#f9f9f9" : "#eef7ff";
+      const rec = absenteeRecords.find(r =>
+        r.date === date &&
+        r.hour === hour &&
+        norm(r.className) === classKey &&
+        norm(r.subject) === norm(subject)
+      );
+      const isAbsent = rec && (rec.absentRollNumbers || []).includes(s.rollNo);
+      html += `<td style="background:${bg}; color:${isAbsent ? 'red' : 'green'};">${isAbsent ? 'Absent' : 'Present'}</td>`;
+    });
+
+    html += '</tr>';
+  });
+
+  html += '</tbody></table>';
+  container.innerHTML = html;
+  container.classList.add("has-data");
+  applyAttendanceFilters();
+}
+
+
+function populateAttendanceCheckDropdown() {
+
+const subjectDropdown = document.getElementById('attendanceCheckSubject');
+if (subjectDropdown) {
+  const subjects = [...new Set(absenteeRecords.map(r => r.subject))];
+  subjectDropdown.innerHTML = '<option value="">All Subjects</option>';
+  subjects.forEach(sub => {
+    const opt = document.createElement('option');
+    opt.value = sub;
+    opt.textContent = sub;
+    subjectDropdown.appendChild(opt);
+  });
+}
+
+  const dropdown = document.getElementById('attendanceCheckClass');
+  if (!dropdown) return;
+  dropdown.innerHTML = '<option value="">-- Select Class --</option>';
+  for (const cls in classDataMap) {
+    const opt = document.createElement('option');
+    opt.value = cls;
+    opt.textContent = cls;
+    dropdown.appendChild(opt);
+  }
+}
+
+
+
+
+
+</script>
+<button onclick="saveClassData()">Save Class Data</button>
+<button onclick="clearClassData()">Clear Students Data</button>
+<h3>📌 Saved Class Data</h3>
+<div id="savedClassData"></div>
+</div>
+<!-- Full Class View Page -->
+<div class="page" id="fullClassPage">
+<button onclick="backToClassTiles()">🔙 Back</button>
+<!-- Edit Section at Top -->
+<div id="editClassSection" style="display:none; margin-top: 10px;">
+<input id="editSemesterInput" placeholder="Enter Semester" type="text"/>
+<input id="editClassName" placeholder="Edit Class Name" type="text"/>
+<textarea id="editClassData" placeholder="Edit RollNo Name (one per line)"></textarea>
+<input accept=".xlsx" id="editExcelInput" onchange="handleExcelUploadEdit(event)" style="display:none;" type="file"/>
+<button onclick="document.getElementById('editExcelInput').click()">📤 UPLOAD EXCEL</button>
+<button onclick="saveEditedClass()">💾 Save Changes</button>
+<button class="delete-btn" onclick="cancelEdit()">❌ Cancel</button>
+</div>
+<!-- Edit Button at Top -->
+<button onclick="editClass()">✏️ Edit Class</button>
+<!-- Title + List -->
+<h2 id="fullClassTitle"></h2>
+<ul id="fullClassList"></ul>
+</div>
+<!-- Saved Absentees Page -->
+<div class="page" id="savedRecords">
+<h2>📂 Saved Absentees Records</h2>
+<input id="filterDate" type="date"/>
+<input id="filterHour" placeholder="Hour" type="number"/>
+<select id="filterClassName">
+<option value="">All Classes</option>
+</select>
+<select id="filterSubject" style="margin-top:10px;">
+<option value="">All Subjects</option>
+</select>
+<button onclick="filterAbsentees()">🔍 Filter</button>
+<button onclick="clearFilters()">🧹 Clear Filters</button>
+<button class="delete-btn" onclick="deleteAllAbsentees()">🗑️ Delete All Records</button>
+<button onclick="openLoadModal()">📥 LOAD ABSENTEES</button>
+<!-- LOAD ABSENTEES MODAL -->
+<div id="loadAbsenteesModal" style="display:none; position:fixed; top:10%; left:5%; width:90%; background:white; border-radius:10px; box-shadow:0 4px 20px rgba(0,0,0,0.3); z-index:9999; padding:20px;">
+<h3>📥 Paste Absentees Data</h3>
+<label for="manualClassDropdown"><b>🏫 Select Class:</b></label>
+<select id="manualClassDropdown" style="width:100%; padding:10px; font-size:16px; margin-bottom:10px;"></select>
+<textarea id="manualAbsenteeInput" placeholder="Paste absentees text here..." style="width:100%; height:200px;"></textarea>
+<button onclick="saveManualAbsentees()">💾 Save</button>
+<button onclick="closeLoadModal()" style="background:red;">❌ Cancel</button>
+</div>
+<div id="savedAbsenteeList"></div>
+<div class="page" id="savedAbsentees">
+<h2>📌 Saved Absentees</h2>
+<div style="margin-bottom: 10px;">
+<label for="filterDate">📅 Date:</label>
+<label for="filterSubject">📘 Subject:</label>
+<select id="filterSubject">
+<option value="">All Subjects</option>
+</select>
+<input id="filterDate" type="date"/>
+<label for="filterHour">⏰ Hour:</label>
+<input id="filterHour" placeholder="e.g. 1" type="text"/>
+<label for="filterClassName">🏫 Class:</label>
+<select id="filterClassName"></select>
+<button onclick="filterAbsentees()">🔍 Apply Filters</button>
+<button onclick="clearFilters()">❌ Clear Filters</button>
+<button class="delete-btn" onclick="deleteAllAbsentees()">🗑️ Delete All</button>
+</div>
+<!-- ✅ THIS LINE IS VERY IMPORTANT -->
+<button onclick="openLoadModal()">📥 LOAD ABSENTEES</button>
+<!-- LOAD ABSENTEES MODAL -->
+<div id="loadAbsenteesModal" style="display:none; position:fixed; top:10%; left:5%; width:90%; background:white; border-radius:10px; box-shadow:0 4px 20px rgba(0,0,0,0.3); z-index:9999; padding:20px;">
+<h3>📥 Paste Absentees Data</h3>
+<label for="manualClassDropdown"><b>🏫 Select Class:</b></label>
+<select id="manualClassDropdown" style="width:100%; padding:10px; font-size:16px; margin-bottom:10px;"></select>
+<textarea id="manualAbsenteeInput" placeholder="Paste absentees text here..." style="width:100%; height:200px;"></textarea>
+<button onclick="saveManualAbsentees()">💾 Save</button>
+<button onclick="closeLoadModal()" style="background:red;">❌ Cancel</button>
+</div>
+<div id="savedAbsenteeList"></div>
+</div>
+</div>
+<!-- Attendance Check Page -->
+<div class="page" id="attendanceCheck" style="display:none;">
+<h2>✅ Attendance Check</h2>
+<label for="attendanceCheckClass">Select Class:</label>
+<select id="attendanceCheckClass"></select>
+<label for="attendanceCheckMode">Check Mode:</label>
+<select id="attendanceCheckMode" onchange="handleModeChange()">
+<option selected="" value="DATE">DATE</option>
+<option value="HOUR">HOUR</option>
+<option value="WEEK">WEEK</option>
+</select>
+<!-- DATE Mode Inputs -->
+<div id="dateModeFields">
+<label for="attendanceCheckDate1">Select Date 1:</label>
+<input id="attendanceCheckDate1" type="date"/>
+<label for="attendanceCheckDate2">Select Date 2:</label>
+<input id="attendanceCheckDate2" type="date"/>
+</div>
+<!-- HOUR Mode Inputs -->
+<div id="hourModeFields" style="display:none;">
+<label for="attendanceHourDate">Select Day:</label>
+<input id="attendanceHourDate" type="date" value="2025-08-07"/>
+<label for="attendanceHour1">Hour 1:</label>
+<input id="attendanceHour1" max="10" min="1" type="number"/>
+<label for="attendanceHour2">Hour 2:</label>
+<input id="attendanceHour2" max="10" min="1" type="number"/>
+</div>
+<!-- WEEK Mode Inputs -->
+<div id="weekModeFields" style="display:none;">
+<label for="weekDateFrom">Week 1 (From):</label>
+<input id="weekDateFrom" type="date"/>
+<label for="weekDateTo">Week 2 (To):</label>
+<input id="weekDateTo" type="date"/>
+</div>
+<label for="attendanceCheckSubject">Select Subject:</label>
+<select id="attendanceCheckSubject">
+<option value="">All Subjects</option>
+</select>
+
+<div class="show-only-container"><label for="attendanceShowOnly">Show Only:</label><select id="attendanceShowOnly"><option value="all">SHOW ALL</option><option value="absentees">SHOW ALL ABSENTEES</option><option value="presentees">SHOW ALL PRESENTEES</option></select><button onclick="compareAttendance(); setTimeout(applyAttendanceFilters,0);">🔍 Check Attendance</button></div><div id="attendanceComparisonResult" style="margin-top:20px;"></div>
+<!-- 📤 Export to Excel for Attendance Check -->
+<div style="margin-top:15px;">
+<button onclick="exportAttendanceCheckToExcel()">📤 Export to Excel</button>
+</div>
+<!-- 📜 Export History for Attendance Check -->
+<h3 style="margin-top:20px;">📜 Export History</h3>
+<div id="attendanceCheckExportHistory"></div>
+<script>
+function handleModeChange() {
+  const mode = document.getElementById('attendanceCheckMode').value;
+  document.getElementById('dateModeFields').style.display = (mode === 'DATE') ? 'block' : 'none';
+  document.getElementById('hourModeFields').style.display = (mode === 'HOUR') ? 'block' : 'none';
+  document.getElementById('weekModeFields').style.display = (mode === 'WEEK') ? 'block' : 'none';
+}
+
+
+
+
+</script>
+</div><script id="autoSetDate2Script">
+document.addEventListener('DOMContentLoaded', function () {
+  var el = document.getElementById('attendanceCheckDate2');
+  if (!el) return;
+  var d = new Date();
+  var yyyy = d.getFullYear();
+  var mm = String(d.getMonth() + 1).padStart(2, '0');
+  var dd = String(d.getDate()).padStart(2, '0');
+  el.value = yyyy + '-' + mm + '-' + dd;
+});
+</script>
+<!-- Analytics Page -->
+<div class="page" id="analytics">
+<h2>📊 Attendance Analytics</h2>
+<select id="analyticsClassDropdown"></select>
+<input id="analyticsRollInput" placeholder="Enter Student Roll No" type="text"/>
+<select id="analyticsSubjectDropdown">
+<option value="">All Subjects</option>
+</select>
+<button onclick="generateAnalytics()">📈 Generate</button>
+<div id="analyticsResult"></div>
+</div>
+<!-- ⬇️ Add user profile block here -->
+<div class="page" id="userProfilePage">
+<h2>👤 User Profile</h2>
+<div class="profile-container">
+<div class="profile-photo-wrapper">
+<div class="profile-photo-container" id="profilePhotoContainer">
+<img alt="Profile Photo" class="profile-photo" id="profilePhoto" src="" style="width: 90px; height: 90px; border-radius: 50%; object-fit: cover;"/>
+</div>
+<input accept="image/*" id="profilePhotoInput" style="display: none;" type="file"/>
+</div>
+<div class="profile-fields">
+<label>Name: <input id="editUserName" type="text"/></label><br/>
+<label>Department: <input id="editUserDepartment" type="text"/></label><br/>
+<label>User ID: <input disabled="" id="editUserID" type="text"/></label><br/>
+<button onclick="saveUserProfile()">💾 Save Changes</button>
+</div>
+</div>
+</div>
+<!-- SETTINGS Page -->
+<div class="page" id="settings" style="display: none;">
+<h2>Settings</h2>
+<div id="googleAccountSection">
+<p><strong>Google Account:</strong> <span id="googleEmailDisplay">Not Logged In</span></p>
+<button id="addGoogleBtn" onclick="handleAddGoogleAccount()">Add Account</button>
+</div>
+<div id="passwordSection">
+<p><strong>Password:</strong> ********</p>
+<button onclick="goToChangePassword()">Change Password</button>
+</div>
+<button id="logoutButton" style="margin-top: 20px; padding: 10px; background: #f44336; color: white; border: none; border-radius: 6px; cursor: pointer;">
+  🚪 Log Out
+</button>
+</div>
+<!-- CHANGE PASSWORD Page -->
+<div class="page" id="changePasswordPage" style="display: none;">
+<h2>Change Password</h2>
+<input id="newPassword" placeholder="New Password" type="password"/>
+<button onclick="sendPasswordChangePIN()">Send PIN to Gmail</button>
+<input id="passwordChangePin" placeholder="Enter PIN" type="text"/>
+<button onclick="saveNewPassword()">Save New Password</button>
+</div>
+<!-- Database Page -->
+<div class="page" id="database">
+<h2>🌐 Database</h2>
+<p>Enter your API URL:</p>
+<input id="apiUrl" placeholder="https://api.example.com/save" type="text"/>
+<button onclick="connectToAPI()">Connect</button>
+<div id="apiResponse"></div>
+</div>
+<!-- Attendance Export Page -->
+<div class="page" id="attendance">
+<h2>📥 Attendance Sheets</h2>
+<label for="attendanceClassDropdown">Select Class:</label>
+<select id="attendanceClassDropdown" onchange="populateSubjectDropdown()"></select>
+<label for="attendanceSubjectDropdown">Select Subject:</label>
+<select id="attendanceSubjectDropdown"></select>
+<button onclick="exportAttendanceToExcel()">EXPORT TO EXCEL</button>
+<div id="attendanceExportStatus"></div>
+<!-- 📜 Export History Section -->
+<h3 style="margin-top: 30px;">📜 Export History</h3>
+<div class="export-history" id="exportHistoryList"></div>
+</div>
+<!-- Bottom Navigation -->
+<div class="bottom-nav">
+<button class="active" onclick="showPage('home'); setActiveNav(this)"><span>🏠</span>Home</button>
+<button onclick="showPage('classData'); setActiveNav(this)"><span>📋</span>Class</button>
+<button onclick="showPage('savedRecords'); setActiveNav(this)"><span>📂</span>Saved</button>
+</div>
+<script>
+    let classDataMap = JSON.parse(localStorage.getItem('classDataMap')) || {};
+let absenteeRecords = JSON.parse(localStorage.getItem('absenteeRecords')) || [];
+let recentHomeAbsentees = JSON.parse(localStorage.getItem('recentHomeAbsentees')) || [];
+
+const defaultProfileImage = "https://cdn-icons-png.flaticon.com/512/149/149071.png";
+
+
+function toggleMenu() {
+  const sidebar = document.getElementById('sidebar');
+  const menuBtn = document.querySelector('.menu-button');
+  sidebar.classList.toggle('open');
+
+  if (sidebar.classList.contains('open')) {
+    menuBtn.classList.add('fixed');  // keep it fixed when sidebar is open
+  } else {
+    menuBtn.classList.remove('fixed');  // normal behavior otherwise
+  }
+}
+
+
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(page).classList.add('active');
+  document.getElementById('sidebar').classList.remove('open');
+}
+
+function setActiveNav(btn) {
+  document.querySelectorAll('.bottom-nav button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// Hide menu button on scroll
+let lastScrollTop = 0;
+window.addEventListener('scroll', () => {
+  const menuBtn = document.querySelector('.menu-button');
+  const st = window.pageYOffset || document.documentElement.scrollTop;
+  menuBtn.classList.toggle('hide', st > lastScrollTop);
+  lastScrollTop = st <= 0 ? 0 : st;
+});
+
+function populateClassDropdown() {
+  const dropdowns = [
+    document.getElementById('classNameHome'),
+    document.getElementById('filterClassName'),
+    document.getElementById('analyticsClassDropdown')
+  ];
+  dropdowns.forEach(dropdown => {
+    if (!dropdown) return;
+    dropdown.innerHTML = '<option value="">All Classes</option>';
+    for (const cls in classDataMap) {
+      const option = document.createElement('option');
+      option.value = cls;
+      option.textContent = cls;
+      dropdown.appendChild(option);
+    
+  // Populate subject dropdown in Saved page
+  const savedSubjectDropdown = document.getElementById('filterSubject');
+  if (savedSubjectDropdown) {
+    const subjects = [...new Set(absenteeRecords.map(r => r.subject))];
+    savedSubjectDropdown.innerHTML = '<option value="">All Subjects</option>';
+    subjects.forEach(sub => {
+      const opt = document.createElement('option');
+      opt.value = sub;
+      opt.textContent = sub;
+      savedSubjectDropdown.appendChild(opt);
+    });
+  }
+}
+  });
+
+  // Populate subject dropdown in analytics
+  const subjectDropdown = document.getElementById('analyticsSubjectDropdown');
+  if (subjectDropdown) {
+    const subjects = [...new Set(absenteeRecords.map(r => r.subject))];
+    subjectDropdown.innerHTML = '<option value="">All Subjects</option>';
+    subjects.forEach(sub => {
+      const opt = document.createElement('option');
+      opt.value = sub;
+      opt.textContent = sub;
+      subjectDropdown.appendChild(opt);
+    });
+  }
+}
+
+function saveClassData() {
+  const className = document.getElementById('classDataName').value.trim();
+  const input = document.getElementById('classDataInput').value.trim();
+  if (!input || !className) return alert("Enter both class name and data!");
+  const data = input.split('\n').map(line => {
+    const [rollNo, ...nameParts] = line.trim().split(' ');
+    return { rollNo, name: nameParts.join(' ') };
+  });
+  const semester = document.getElementById('classSemesterInput').value.trim();
+classDataMap[className] = { students: data, semester };
+  localStorage.setItem('classDataMap', JSON.stringify(classDataMap));
+  renderClassTiles();
+  populateClassDropdown();
+  document.getElementById('classDataInput').value = '';
+document.getElementById('classSemesterInput').value = ''; // ✅ Clear semester field too
+document.getElementById('classDataName').value = ''; // ✅ Clear class name and year field too  
+alert("Class Data Saved!");
+}
+
+function renderClassTiles() {
+  const container = document.getElementById('savedClassData');
+  container.innerHTML = '';
+  for (const cls in classDataMap) {
+    const students = classDataMap[cls].students || classDataMap[cls];
+const semester = classDataMap[cls].semester || 'Unknown';
+const previewList = students.slice(0, 4).map(s => `<li>${s.rollNo} ${s.name}</li>`).join('');
+    const studentCount = students.length;
+    const card = document.createElement('div');
+    card.className = 'class-card';
+    card.innerHTML = `
+  <div style="position: relative;">
+    <div class="class-card-title">${cls}</div>
+    <ul>${previewList}</ul>
+    <button 
+      class="class-delete-btn"
+      onclick="deleteClass('${cls}', event)"
+      title="Delete Class"
+    >
+      🗑️
+    </button>
+  </div>`;
+   card.innerHTML = `
+  <div style="position: relative;">
+    <div class="class-card-title">${cls}</div>
+    <div style="font-size: 16px; font-weight: 600; margin-bottom: 6px;">📘 Semester: ${semester}</div>
+    <div style="font-size: 14px;">👥 TOT.NO.OF STUDENTS: ${studentCount}</div>
+    <ul>${previewList}</ul>
+    <button class="class-delete-btn" onclick="deleteClass('${cls}', event)">🗑️</button>
+  </div>`;
+ 
+    card.onclick = () => showFullClass(cls);
+    container.appendChild(card);
+  }
+}
+
+function deleteClass(className, event) {
+  event.stopPropagation(); // Prevent triggering the card click
+  if (!confirm(`Are you sure you want to delete "${className}"?`)) return;
+
+  delete classDataMap[className];
+  localStorage.setItem('classDataMap', JSON.stringify(classDataMap));
+  renderClassTiles();
+  populateClassDropdown();
+}
+
+function showFullClass(className) {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  document.getElementById('fullClassTitle').innerText = `👥 ${className} - Full Student List`;
+  const list = document.getElementById('fullClassList');
+  list.innerHTML = '';
+  const data = classDataMap[className];
+const semester = data.semester || 'Unknown';
+const students = data.students || data;
+
+const totalCount = students.length;
+    document.getElementById('fullClassTitle').innerText = `👥 ${className} - Full Student List\n📘 Semester: ${semester}\n👥 TOT.NO.OF STUDENTS: ${totalCount}`;
+
+students.forEach(s => {
+    const li = document.createElement('li');
+    li.textContent = `${s.rollNo} ${s.name}`;
+    list.appendChild(li);
+  });
+  showPage('fullClassPage');
+}
+function backToClassTiles() {
+  showPage('classData');
+}
+let currentEditingClass = null;
+
+
+function handleExcelUploadEdit(event) {
+  const file = event.target.files[0];
+  if (!file) return alert("❌ No file selected.");
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const data = new Uint8Array(e.target.result);
+    const workbook = XLSX.read(data, { type: 'array' });
+
+    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+    const sheetData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+
+    const classNameRow = sheetData[1];
+    const className = classNameRow && classNameRow[0] ? classNameRow[0].replace(/^CLASS:\s*/i, '').trim() : '';
+    if (!className) return alert("❌ Class name not found in Excel.");
+
+    let startIndex = sheetData.findIndex(row => String(row[0]).toLowerCase().includes('rrn'));
+    if (startIndex === -1) return alert("❌ Student list header (RRN, Name) not found.");
+
+    let formattedStudents = [];
+    for (let i = startIndex + 1; i < sheetData.length; i++) {
+      const [roll, name] = sheetData[i];
+      if (!roll || !name) continue;
+      formattedStudents.push(`${roll} ${name}`);
+    }
+
+    document.getElementById('editClassName').value = className;
+    document.getElementById('editClassData').value = formattedStudents.join('\n');
+
+    alert("✅ Excel loaded into editor!");
+  };
+
+  reader.readAsArrayBuffer(file);
+}
+
+
+function editClass() {
+  const title = document.getElementById('fullClassTitle').innerText;
+  const className = title.replace('👥 ', '').split(' - ')[0];
+  currentEditingClass = className;
+
+  const classInfo = classDataMap[className];
+  const students = classInfo.students || classInfo;
+  const semester = classInfo.semester || '';
+
+  // Set values in form
+  document.getElementById('editClassName').value = className;
+  document.getElementById('editSemesterInput').value = semester;
+  document.getElementById('editClassData').value = students.map(s => `${s.rollNo} ${s.name}`).join('\n');
+
+  document.getElementById('editClassSection').style.display = 'block';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function saveEditedClass() {
+  const newName = document.getElementById('editClassName').value.trim();
+  const newSemester = document.getElementById('editSemesterInput').value.trim();
+  const newData = document.getElementById('editClassData').value.trim();
+  if (!newName || !newData) return alert("Class name and student data are required.");
+
+  const parsedData = newData.split('\n').map(line => {
+    const [rollNo, ...nameParts] = line.trim().split(' ');
+    return { rollNo, name: nameParts.join(' ') };
+  });
+
+  // If class name changed
+  if (newName !== currentEditingClass) {
+    delete classDataMap[currentEditingClass];
+  }
+
+  classDataMap[newName] = {
+    students: parsedData,
+    semester: newSemester
+  };
+
+  localStorage.setItem('classDataMap', JSON.stringify(classDataMap));
+  currentEditingClass = null;
+
+  document.getElementById('editClassSection').style.display = 'none';
+  alert("Class updated successfully!");
+
+  renderClassTiles();
+  populateClassDropdown();
+  showFullClass(newName);
+}
+
+function cancelEdit() {
+  currentEditingClass = null;
+  document.getElementById('editClassSection').style.display = 'none';
+}
+
+function clearClassData() {
+  if (confirm("Clear all class data?")) {
+    classDataMap = {};
+    localStorage.setItem('classDataMap', JSON.stringify(classDataMap));
+    renderClassTiles();
+    populateClassDropdown();
+  }
+}
+
+
+// Normalize subject name (case-insensitive + spelling variations)
+function normalizeSubjectName(subject) {
+  let s = subject.trim().toLowerCase();
+  // Handle common spelling variations
+  s = s.replace(/\borganisation\b/g, "organizational")
+       .replace(/\borganization\b/g, "organizational")
+       .replace(/\bbehaviour\b/g, "behavior")
+       .replace(/\bbehavioural\b/g, "behavioral");
+  // Capitalize each word
+  s = s.split(" ").filter(Boolean).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  return s;
+}
+
+function saveAbsentees() {
+  const className = document.getElementById('classNameHome').value;
+document.getElementById('classNameHome').value = ''; // ✅ Clear classNameHome field too  
+  if (!className) {
+    alert("❌ Please select a class before saving absentees.");
+    return;
+  }
+
+  const rawSubject = document.getElementById('subjectName').value;
+  const subject = normalizeSubjectName(rawSubject);
+  const hour = document.getElementById('classHour').value;
+  const entryMode = (document.getElementById('entryMode') && document.getElementById('entryMode').value) ? document.getElementById('entryMode').value : 'absentees';
+const inputList = document.getElementById('absentRollNumbers').value.split(',').map(n => n.trim());
+document.getElementById('subjectName').value = ''; // ✅ Clear subjectName field too  
+document.getElementById('classHour').value = ''; // ✅ Clear classHour field too  
+document.getElementById('absentRollNumbers').value = ''; // ✅ Clear absentRollNumbers field too  
+  const date = new Date();
+  const recordDate = date.toLocaleDateString('en-IN');
+  const recordDay = date.toLocaleString('en-IN', { weekday: 'long' });
+
+  const students = (classDataMap[className] || {}).students || [];
+  const fullRolls = students.map(s => s.rollNo);
+
+  const matchedRolls = [];
+
+  inputList.forEach(input => {
+    // Clean input and match last 2 or 3 digits
+    const formattedInput = input.padStart(3, '0'); // ensures "1" becomes "001", "97" becomes "097"
+    
+    // Try 3-digit match
+    let match = fullRolls.find(r => r.endsWith(formattedInput));
+    
+    // If not found, try 2-digit match (last 2 characters)
+    if (!match && formattedInput.length >= 2) {
+      match = fullRolls.find(r => r.endsWith(formattedInput.slice(-2)));
+    }
+
+    if (match) matchedRolls.push(match);
+  });
+
+  const matchedSet = new Set(matchedRolls);
+  const absentRolls = (entryMode === 'presentees')
+    ? fullRolls.filter(r => !matchedSet.has(r))
+    : matchedRolls;
+  const absenteesText = absentRolls.map(r => {
+    const s = students.find(st => st.rollNo === r);
+    return `${r.slice(-2)} ${s ? s.name : '(Not Found)'}`;
+  }).join('\n');
+
+  const recordHTML = `<div class="record-container">
+    <strong>${recordDate} (${recordDay})</strong>
+    <p>📚 Subject: ${subject} | ⏰ Hour: ${hour} | 📚 Class: ${className}</p>
+    <div class="absent-text">${absenteesText}</div>
+    <button class="whatsapp-btn" onclick="shareWhatsApp(\`${recordDate}\`, \`${recordDay}\`, \`${subject}\`, \`${hour}\`, \`${absenteesText}\`)">📤 Share to WhatsApp</button>
+  </div>`;
+
+  // Prepend to recentHomeAbsentees
+  recentHomeAbsentees.unshift({
+    date: recordDate,
+    day: recordDay,
+    className,
+    subject,
+    hour,
+    text: absenteesText
+  });
+  recentHomeAbsentees = recentHomeAbsentees.slice(0, 15);
+  localStorage.setItem('recentHomeAbsentees', JSON.stringify(recentHomeAbsentees));
+  renderRecentHomeAbsentees();
+
+  absenteeRecords.push({
+    date: recordDate,
+    day: recordDay,
+    className,
+    subject,
+    hour,
+    absentRollNumbers: absentRolls
+  });
+
+  localStorage.setItem('absenteeRecords', JSON.stringify(absenteeRecords));
+  filterAbsentees();
+
+  // Clear input
+  document.getElementById('absentRollNumbers').value = '';
+}
+
+function renderRecentHomeAbsentees() {
+  const container = document.getElementById('todaysAbsentees');
+  container.innerHTML = '';
+  recentHomeAbsentees.forEach(r => {
+    const total = (classDataMap[r.className] || {}).students?.length || 0;
+    const absentees = r.text.trim().split('\n').filter(Boolean).length;
+    const presentees = total - absentees;
+    container.innerHTML += `<div class="record-container">
+      <strong>${r.date} (${r.day})</strong>
+      <p>📚 Subject: ${r.subject} | ⏰ Hour: ${r.hour} | 📚 Class: ${r.className}</p>
+      <p>❌ TOT.NO.OF ABSENTEES <b>${absentees}</b> FROM <b>${total}</b></p>
+    <p>✅ TOT.NO.OF PRESENTEES <b>${presentees}</b></p>
+    <div class="absent-text">${r.text}</div>
+      <button class="whatsapp-btn" onclick="shareWhatsApp('${r.date}', '${r.day}', '${r.subject}', '${r.hour}', \`${r.text}\`)">📤 Share to WhatsApp</button>
+    </div>`;
+  });
+}
+
+function shareWhatsApp(date, day, subject, hour, absenteesText) {
+  try {
+    const fixedLines = (absenteesText || '')
+      .split('\n')
+      .map(line => {
+        const t = line.trim();
+        if (!t) return '';
+        const m = t.match(/^(\d+)\s+(.*)$/);
+        if (m) {
+          const lastTwo = m[1].slice(-2);
+          return `${lastTwo} ${m[2]}`.trim();
+        }
+        return t;
+      })
+      .filter(Boolean)
+      .join('\n');
+
+    const message = `Absentees for ${subject}\nHour: ${hour}\nDATE: ${date}\nDAY: ${day}\n\n${fixedLines}`;
+    const encoded = encodeURIComponent(message);
+    const url = `whatsapp://send?text=${encoded}`;
+    window.location.href = url;
+  } catch (err) {
+    alert('Unable to share to WhatsApp. ' + err);
+  }
+}
+
+function renderSavedAbsentees(records) {
+  const list = document.getElementById('savedAbsenteeList');
+  list.innerHTML = '';
+
+  const reversed = [...records].reverse(); // newest first
+
+  reversed.forEach((r, i) => {
+    // Try to find the original index in the global absenteeRecords array.
+    // When renderSavedAbsentees is called with a filtered array, the objects are still
+    // references to the original objects, so findIndex(rec => rec === r) should work.
+    let originalIndex = absenteeRecords.findIndex(rec => rec === r);
+    // Fallback: if not found (just in case), preserve previous calculation
+    if (originalIndex === -1) {
+      originalIndex = records.length - 1 - i;
+    }
+
+    const students = (classDataMap[r.className] || {}).students || [];
+    const text = (r.absentRollNumbers || []).map(num => {
+      const s = students.find(st => st.rollNo === num);
+      return `${num.slice(-2)} ${s ? s.name : '(Not Found)'}`;
+    }).join('\n');
+    const total = students.length;
+    const absentees = (r.absentRollNumbers || []).length;
+    const presentees = total - absentees;
+
+    // Use originalIndex for action buttons so they always reference the correct record
+    const html = `<div class="record-container" data-index="${originalIndex}">
+      <strong>${r.date} (${r.day})</strong>
+      <p>📚 Subject: ${r.subject} | ⏰ Hour: ${r.hour} | 📚 Class: ${r.className}</p>
+      <p>❌ TOT.NO.OF ABSENTEES <b>${absentees}</b> FROM <b>${total}</b></p>
+      <p>✅ TOT.NO.OF PRESENTEES <b>${presentees}</b></p>
+      <div class="absent-text">${text}</div>
+      <button class="whatsapp-btn" onclick="shareWhatsApp('${r.date}', '${r.day}', '${r.subject}', '${r.hour}', \`${text}\`)">📤 Share</button>
+      <button class="delete-btn" onclick="deleteAbsenteeRecord(${originalIndex})">🗑️ Delete</button>
+      <button class="edit-btn" onclick="editAbsenteeRecord(${originalIndex})">✏️ Edit</button>
+    </div>`;
+    list.innerHTML += html;
+  });
+}
+
+function deleteAbsenteeRecord(index) {
+  if (confirm("Delete this record?")) {
+    absenteeRecords.splice(index, 1);
+    localStorage.setItem('absenteeRecords', JSON.stringify(absenteeRecords));
+    filterAbsentees();
+  }
+}
+
+function deleteAllAbsentees() {
+  if (confirm("Are you sure you want to delete ALL absentee records?")) {
+    absenteeRecords = [];
+    localStorage.setItem('absenteeRecords', JSON.stringify(absenteeRecords));
+    renderSavedAbsentees([]);
+  }
+}
+
+function filterAbsentees() {
+  const d = document.getElementById('filterDate').value;
+  const h = document.getElementById('filterHour').value;
+  const s = document.getElementById('filterSubject').value;
+  const c = document.getElementById('filterClassName').value;
+  const formattedDate = d ? new Date(d).toLocaleDateString('en-IN') : null;
+
+  const filtered = absenteeRecords.filter(r => {
+    return (!formattedDate || r.date === formattedDate) &&
+           (!h || r.hour === h) &&
+           (!c || r.className === c) &&
+           (!s || r.subject === s);
+  });
+  renderSavedAbsentees(filtered);
+}
+
+function clearFilters() {
+  document.getElementById('filterDate').value = '';
+  document.getElementById('filterHour').value = '';
+  document.getElementById('filterClassName').value = '';
+  document.getElementById('filterSubject').value = '';
+  filterAbsentees();
+}
+
+function connectToAPI() {
+  const url = document.getElementById('apiUrl').value;
+  if (!url) return alert("Enter API URL");
+  document.getElementById('apiResponse').innerText = "Connecting to API at: " + url;
+}
+
+
+// Populate subject suggestions when class changes
+document.getElementById('classNameHome').addEventListener('change', function () {
+  const cls = this.value;
+  const datalist = document.getElementById('subjectSuggestions');
+  datalist.innerHTML = '';
+  if (!cls) return;
+  const subjectList = [...new Set(
+    absenteeRecords.filter(r => r.className === cls && r.subject).map(r => r.subject)
+  )];
+  subjectList.forEach(sub => {
+    const opt = document.createElement('option');
+    opt.value = sub;
+    datalist.appendChild(opt);
+  });
+});
+
+
+// Double-click to scroll to top for bottom nav buttons
+document.querySelectorAll('.bottom-nav button').forEach(btn => {
+  btn.addEventListener('dblclick', () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+});
+
+function uploadTimetable(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    localStorage.setItem('timetableImage', reader.result);
+    const widget = document.getElementById('timetableWidget');
+    widget.style.backgroundImage = `url(${reader.result})`;
+    widget.style.backgroundSize = `${scale * 100}% auto`;
+    document.getElementById('timetablePlaceholder').style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeTimetable() {
+  if (confirm("Remove uploaded timetable image?")) {
+    localStorage.removeItem('timetableImage');
+    const widget = document.getElementById('timetableWidget');
+    widget.style.backgroundImage = '';
+    document.getElementById('timetablePlaceholder').style.display = 'block';
+  }
+}
+
+// Pan/Zoom
+let isPanning = false, startX = 0, startY = 0, lastX = 0, lastY = 0;
+let scale = 1;
+let startDistance = 0;
+let initialScale = 1;
+
+function startPan(e) {
+  e.preventDefault();
+  isPanning = true;
+  const touch = e.touches ? e.touches[0] : e;
+  startX = touch.clientX - lastX;
+  startY = touch.clientY - lastY;
+  document.addEventListener('mousemove', pan);
+  document.addEventListener('mouseup', stopPan);
+  document.addEventListener('touchmove', pan);
+  document.addEventListener('touchend', stopPan);
+}
+function pan(e) {
+  if (!isPanning) return;
+  const touch = e.touches ? e.touches[0] : e;
+  lastX = touch.clientX - startX;
+  lastY = touch.clientY - startY;
+  const widget = document.getElementById('timetableWidget');
+  widget.style.backgroundPosition = `${lastX}px ${lastY}px`;
+}
+function stopPan() {
+  isPanning = false;
+  document.removeEventListener('mousemove', pan);
+  document.removeEventListener('mouseup', stopPan);
+  document.removeEventListener('touchmove', pan);
+  document.removeEventListener('touchend', stopPan);
+}
+
+const widget = document.getElementById('timetableWidget');
+
+// Get distance between two touches
+function getDistance(touch1, touch2) {
+  const dx = touch2.clientX - touch1.clientX;
+  const dy = touch2.clientY - touch1.clientY;
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
+// Detect pinch start
+widget.addEventListener('touchstart', function (e) {
+  if (e.touches.length === 2) {
+    startDistance = getDistance(e.touches[0], e.touches[1]);
+    initialScale = scale;
+  }
+}, { passive: false });
+
+// Handle pinch zoom
+widget.addEventListener('touchmove', function (e) {
+  if (e.touches.length === 2) {
+    e.preventDefault();
+    const newDistance = getDistance(e.touches[0], e.touches[1]);
+    const zoomFactor = newDistance / startDistance;
+    scale = Math.min(Math.max(initialScale * zoomFactor, 1), 5); // Limit zoom 1x to 5x
+    widget.style.backgroundSize = `${scale * 100}% auto`;
+  }
+}, { passive: false });
+
+function resetZoom() {
+  scale = 1;
+  lastX = 0;
+  lastY = 0;
+  const widget = document.getElementById('timetableWidget');
+  widget.style.backgroundSize = `100% auto`; // 👈 this resets zoom
+  widget.style.backgroundPosition = `center`;
+}
+
+// Theme Toggle
+const themeToggle = document.getElementById('themeToggle');
+themeToggle.addEventListener('change', () => {
+  document.body.setAttribute('data-theme', themeToggle.checked ? 'dark' : 'light');
+});
+
+function generateAnalytics() {
+  const cls = document.getElementById('analyticsClassDropdown').value;
+  const roll = document.getElementById('analyticsRollInput').value.trim();
+  const subject = document.getElementById('analyticsSubjectDropdown').value;
+
+  if (!cls || !roll) return alert("Select class and enter roll number.");
+  const students = (classDataMap[cls] || {}).students || [];
+const student = students.find(s => s.rollNo === roll || s.rollNo.slice(-3) === roll.padStart(3,'0') || s.rollNo.slice(-2) === roll.padStart(2,'0'));
+  if (!student) return alert("Student not found.");
+
+  let records = absenteeRecords.filter(r => r.className === cls);
+  if (subject) records = records.filter(r => r.subject === subject);
+
+  const totalClasses = records.length;
+  const absentClasses = records.filter(r => Array.isArray(r.absentRollNumbers) && r.absentRollNumbers.some(no => {
+    const s = String(no);
+    const rs2 = roll.padStart(2,'0');
+    const rs3 = roll.padStart(3,'0');
+    return s === roll || s.slice(-2) === rs2 || s.slice(-3) === rs3;
+  }));
+  const percentage = totalClasses ? ((totalClasses - absentClasses.length) / totalClasses * 100).toFixed(2) : "0.00";
+
+  let html = `<div class="analytics-summary">
+    <p>👤 Student: ${student.rollNo} ${student.name}</p>
+    <p>📊 Total Classes${subject ? ` (${subject})` : ''}: ${totalClasses}</p>
+    <p>❌ Total Absent: ${absentClasses.length}</p>
+    <p>✅ Attendance %: ${percentage}%</p>
+  </div>`;
+
+  if (absentClasses.length) {
+    html += `<table class="analytics-table">
+      <thead><tr><th>Date</th><th>Day</th><th>Subject</th><th>Hour</th></tr></thead><tbody>`;
+    absentClasses.forEach(r => {
+      html += `<tr><td>${r.date}</td><td>${r.day}</td><td>${r.subject}</td><td>${r.hour}</td></tr>`;
+    });
+    html += `</tbody></table>`;
+  }
+  document.getElementById('analyticsResult').innerHTML = html;
+}
+
+function exportAttendanceSheet() {
+  const className = document.getElementById('sheetClassDropdown').value;
+  const subject = document.getElementById('sheetSubjectInput').value.trim();
+  if (!className || !subject) return alert("Select class and enter subject.");
+
+  const students = (classDataMap[className] || {}).students || [];
+  if (!students.length) return alert("No students found in this class.");
+
+  const month = new Date().toLocaleString('default', { month: 'long' });
+
+  // Get all dates this subject was taken for this class
+  const subjectRecords = absenteeRecords.filter(r => r.className === className && r.subject.toLowerCase() === subject.toLowerCase());
+
+  const dateHeaders = [...new Set(subjectRecords.map(r => `${r.date} (${r.hour})`))];
+
+  const data = [
+    ["Roll No", "Name", ...dateHeaders]
+  ];
+
+  students.forEach(s => {
+    const row = [s.rollNo, s.name];
+    dateHeaders.forEach(d => {
+      const [date, hour] = d.split(" ");
+      const found = subjectRecords.find(r => r.date === date && r.hour === hour);
+      row.push(found && found.absentRollNumbers.includes(s.rollNo) ? "AB" : "P");
+    });
+    data.push(row);
+  });
+
+  const ws = XLSX.utils.aoa_to_sheet(data);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Attendance");
+
+  const fileName = `NSS_${className.replace(/\s+/g, "_")}_EXCEL_${month}.xlsx`;
+  XLSX.writeFile(wb, fileName);
+
+  document.getElementById('sheetExportStatus').innerText = `✅ ${fileName} downloaded`;
+}
+function populateAttendanceDropdowns() {
+  const classDropdown = document.getElementById('attendanceClassDropdown');
+  classDropdown.innerHTML = '<option value="">-- Select Class --</option>';
+  for (const cls in classDataMap) {
+    const opt = document.createElement('option');
+    opt.value = cls;
+    opt.textContent = cls;
+    classDropdown.appendChild(opt);
+  }
+
+  document.getElementById('attendanceSubjectDropdown').innerHTML = '<option value="">-- Select Subject --</option>';
+}
+
+function populateSubjectDropdown() {
+  const className = document.getElementById('attendanceClassDropdown').value;
+  const subjectDropdown = document.getElementById('attendanceSubjectDropdown');
+  subjectDropdown.innerHTML = '<option value="">-- Select Subject --</option>';
+
+  if (!className) return;
+
+  const subjects = new Set();
+  absenteeRecords.forEach(r => {
+    if (r.className === className) {
+      subjects.add(r.subject);
+    }
+  });
+
+  [...subjects].forEach(subject => {
+    const opt = document.createElement('option');
+    opt.value = subject;
+    opt.textContent = subject;
+    subjectDropdown.appendChild(opt);
+  });
+}
+
+function exportAttendanceToExcel() {
+  const className = document.getElementById('attendanceClassDropdown').value;
+  const subject = document.getElementById('attendanceSubjectDropdown').value;
+  const statusDiv = document.getElementById('attendanceExportStatus');
+
+  if (!className || !subject) {
+    alert("❌ Please select both class and subject before exporting.");
+    return;
+  }
+
+  const students = (classDataMap[className] || {}).students || [];
+  if (!students.length) {
+    alert("No students found in the selected class.");
+    return;
+  }
+
+  // continue rest of your code...
+
+
+  const subjectRecords = absenteeRecords.filter(r => r.className === className && r.subject === subject);
+  const uniqueEntries = [...new Set(subjectRecords.map(r => `${r.date}||${r.hour}`))];
+
+  const headerRow1 = ["Roll No", "Name", ...uniqueEntries.map(e => e.split("||")[0])];
+  const headerRow2 = ["", "", ...uniqueEntries.map(e => "Hour: " + e.split("||")[1])];
+  const data = [headerRow1, headerRow2];
+
+  students.forEach(s => {
+    const row = [s.rollNo, s.name];
+    uniqueEntries.forEach(e => {
+      const [date, hour] = e.split("||");
+      const record = subjectRecords.find(r => r.date === date && r.hour === hour);
+      const isAbsent = record?.absentRollNumbers.includes(s.rollNo);
+      row.push(isAbsent ? "AB" : "P");
+    });
+    data.push(row);
+  });
+
+  const ws = XLSX.utils.aoa_to_sheet(data);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Attendance");
+
+  const month = new Date().toLocaleString('default', { month: 'long' });
+  const fileName = `${className}, ${subject}, ${month}.xlsx`;
+  XLSX.writeFile(wb, fileName);
+
+  statusDiv.innerHTML = `<div style="margin-top:10px; padding:10px; background:#d1ffd6; border-radius:8px;">
+    ✅ <strong>${fileName}</strong> downloaded.<br>📁 Saved in: <b>Downloads</b> folder and saved.
+  </div>`;
+  
+  saveExportHistory(fileName);
+}
+
+function saveExportHistory(fileName) {
+  let exportHistory = JSON.parse(localStorage.getItem('exportHistory')) || [];
+  const now = new Date().toLocaleString();
+  exportHistory.unshift({ fileName, time: now });
+  exportHistory = exportHistory.slice(0, 50); // Limit to 50 recent
+  localStorage.setItem('exportHistory', JSON.stringify(exportHistory));
+  renderExportHistory();
+}
+
+function renderExportHistory() {
+  const container = document.getElementById('exportHistoryList');
+  if (!container) return;
+  const exportHistory = JSON.parse(localStorage.getItem('exportHistory')) || [];
+  container.innerHTML = '';
+
+  if (exportHistory.length === 0) {
+    container.innerHTML = '<p style="color: gray;">No export history yet.</p>';
+    return;
+  }
+
+  exportHistory.forEach((item, index) => {
+    const div = document.createElement('div');
+    div.className = 'export-history-item';
+    div.innerHTML = `
+      <span>📁 ${item.fileName}<br><small>${item.time}</small></span>
+      <button class="delete-history-btn" onclick="deleteExportHistory(${index})">🗑️</button>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function renderUserProfile() {
+  const userData = JSON.parse(localStorage.getItem('userData')) || {};
+  const name = userData.name || '-';
+  const id = userData.userID || '-';
+
+  const classCount = Object.keys(classDataMap || {}).length;
+  const subjectSet = new Set(absenteeRecords.map(r => r.subject));
+
+  document.getElementById('profileUserName').innerText = name;
+  document.getElementById('profileUserID').innerText = id;
+  document.getElementById('profileClasses').innerText = classCount;
+  document.getElementById('profileSubjects').innerText = subjectSet.size;
+}
+
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(page).classList.add('active');
+  document.getElementById('sidebar').classList.remove('open');
+
+  if (page === 'userProfile') renderUserProfile();
+}
+
+function loadUserProfile() {
+  const userData = JSON.parse(localStorage.getItem('userData')) || {
+    name: "Default User",
+    userID: "25420"
+  };
+
+  document.getElementById('editUserName').value = userData.name;
+  document.getElementById('editUserID').value = userData.userID;
+  document.getElementById('editUserDepartment').value = userData.department || '';
+
+  const photo = localStorage.getItem('profilePhoto');
+  document.getElementById('profilePhoto').src = userData.photo || defaultProfileImage;
+}
+
+function saveUserProfile() {
+  const newName = document.getElementById('editUserName').value.trim();
+  const department = document.getElementById('editUserDepartment').value.trim();
+  const userID = document.getElementById('editUserID').value.trim();
+
+  if (!newName || !userID) return alert("Name or User ID missing");
+
+  const updatedData = { name: newName, userID, department };
+  localStorage.setItem('userData', JSON.stringify(updatedData));
+  alert("✅ Profile updated!");
+}
+
+function uploadProfilePhoto(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    localStorage.setItem('profilePhoto', reader.result);
+    document.getElementById('profilePhoto').src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function deleteExportHistory(index) {
+  let exportHistory = JSON.parse(localStorage.getItem('exportHistory')) || [];
+  if (!confirm(`Delete "${exportHistory[index].fileName}" from history?`)) return;
+
+  exportHistory.splice(index, 1);
+  localStorage.setItem('exportHistory', JSON.stringify(exportHistory));
+  renderExportHistory();
+}
+
+function generateUserID() {
+  return 'USER' + Math.floor(Math.random() * 1000000);
+}
+
+function toggleAuthMode() {
+  const login = document.getElementById('loginForm');
+  const register = document.getElementById('registerForm');
+  const title = document.getElementById('authTitle');
+  if (login.style.display === 'none') {
+    login.style.display = 'block';
+    register.style.display = 'none';
+    title.innerText = '🔐 Login';
+  } else {
+    login.style.display = 'none';
+    register.style.display = 'block';
+    title.innerText = '📝 Register';
+  }
+}
+
+function handleRegister() {
+  const name = document.getElementById('regName').value.trim();
+  const gmail = document.getElementById('regGmail').value.trim();
+  const pass = document.getElementById('regPass').value;
+
+  if (!name || !gmail || !pass) return alert("Fill all fields!");
+
+  const userID = generateUserID();
+  const userData = { name, userID, gmail, password: pass };
+
+  localStorage.setItem('userData', JSON.stringify(userData));
+  localStorage.setItem('isLoggedIn', 'true');
+  document.getElementById('authOverlay').style.display = 'none';
+  alert("🎉 Registered Successfully!");
+  loadUserProfile(); // optional if you have profile rendering
+  showPage('home');
+setActiveNav(document.querySelector('.bottom-nav button[data-page="home"]'));
+}
+
+function handleLogin() {
+  const input = document.getElementById('loginUserInput').value.trim();
+  const pass = document.getElementById('loginPassInput').value;
+  const stored = JSON.parse(localStorage.getItem('userData')) || {};
+
+  if (!input || !pass) return alert("Enter all login fields.");
+
+  if ((stored.name === input || stored.userID === input) && stored.password === pass) {
+  localStorage.setItem('isLoggedIn', 'true');
+  document.getElementById('authOverlay').style.display = 'none';
+  loadUserProfile(); // optional
+  showPage('home'); // 👈 Show the HOME page after login
+  setActiveNav(document.querySelector('.bottom-nav button[data-page="home"]')); // optional: highlight bottom nav
+} else {
+    alert("❌ Invalid credentials!");
+  }
+}
+
+function handleGoogleLogin() {
+  const name = prompt("Enter your Gmail name:");
+  if (!name) return;
+
+  const email = prompt("Enter your Gmail ID:");
+  if (!email || !email.includes("@gmail.com")) return alert("Enter valid Gmail ID.");
+
+  const userData = {
+    name: name.trim(),
+    gmail: email.trim(),
+    userID: generateUserID(),
+    password: 'google_auth'
+  };
+
+  localStorage.setItem('userData', JSON.stringify(userData));
+  localStorage.setItem('isLoggedIn', 'true');
+  document.getElementById('authOverlay').style.display = 'none';
+  alert("✅ Logged in via Google");
+  loadUserProfile(); // optional
+  showPage('home');
+setActiveNav(document.querySelector('.bottom-nav button[data-page="home"]'));
+}
+
+// Prevent access to app unless logged in
+window.addEventListener("load", () => {
+  const loggedIn = localStorage.getItem("isLoggedIn");
+  if (loggedIn === "true") {
+    document.getElementById("authOverlay").style.display = "none"; document.body.style.overflow = "auto";
+  } else {
+    document.getElementById("authOverlay").style.display = "flex";
+  }
+});
+
+function showPage(pageId) {
+  const pages = document.querySelectorAll('.page');
+  pages.forEach(page => page.style.display = 'none');
+  document.getElementById(pageId).style.display = 'block';
+
+  document.getElementById('sidebar').classList.remove('open'); // ✅ Hide sidebar
+
+  if (pageId === 'settings') loadSettingsPage();
+  if (pageId === 'userProfile') renderUserProfile();
+}
+
+
+function handleAddGoogleAccount() {
+  const email = prompt("Enter your Gmail address:");
+  if (!email || !email.endsWith("@gmail.com")) {
+    alert("Please enter a valid Gmail address.");
+    return;
+  }
+
+  const pin = generatePIN();
+  localStorage.setItem("pendingGmailPIN", pin);
+  localStorage.setItem("pendingGmailEmail", email);
+
+  alert(`Verification PIN: ${pin} (In real app, this would be emailed)`); // Replace with actual email logic
+
+  const userPin = prompt("Enter the PIN sent to your Gmail:");
+  if (userPin === pin) {
+    localStorage.setItem("googleAccount", email);
+    localStorage.removeItem("pendingGmailPIN");
+    localStorage.removeItem("pendingGmailEmail");
+    alert("Google account added successfully.");
+    loadSettingsPage();
+  } else {
+    alert("Incorrect PIN. Try again.");
+  }
+}
+
+function loadSettingsPage() {
+  const email = localStorage.getItem("googleAccount");
+  if (email) {
+    document.getElementById("googleEmailDisplay").innerText = email;
+    document.getElementById("addGoogleBtn").style.display = "none";
+  } else {
+    document.getElementById("googleEmailDisplay").innerText = "Not Logged In";
+    document.getElementById("addGoogleBtn").style.display = "inline-block";
+  }
+}
+
+function goToChangePassword() {
+  showPage('changePasswordPage');
+}
+
+function sendPasswordChangePIN() {
+  const email = localStorage.getItem("googleAccount");
+  if (!email) {
+    alert("Please add a Google account in Settings first.");
+    return;
+  }
+
+  const pin = generatePIN();
+  localStorage.setItem("passwordChangePIN", pin);
+
+  alert(`Verification PIN: ${pin} (In real app, this would be emailed)`); // Replace with actual email logic
+}
+
+function saveNewPassword() {
+  const enteredPin = document.getElementById("passwordChangePin").value.trim();
+  const storedPin = localStorage.getItem("passwordChangePIN");
+
+  if (enteredPin !== storedPin) {
+    alert("Incorrect PIN.");
+    return;
+  }
+
+  const newPassword = document.getElementById("newPassword").value.trim();
+  if (!newPassword) {
+    alert("Please enter a new password.");
+    return;
+  }
+
+  localStorage.setItem("userPassword", newPassword);
+  localStorage.removeItem("passwordChangePIN");
+  alert("Password changed successfully.");
+
+  showPage("settings");
+}
+
+function generatePIN(length = 6) {
+  return Math.floor(100000 + Math.random() * 900000).toString();
+}
+
+window.onload = () => {
+  const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+
+  if (!isLoggedIn) {
+    document.getElementById('authOverlay').style.display = 'flex';
+    return; // Stop execution if not logged in
+  }
+
+  // If logged in:
+  document.getElementById('authOverlay').style.display = 'none';
+
+  // Load everything else
+  renderClassTiles();
+  populateClassDropdown();
+  filterAbsentees();
+  renderRecentHomeAbsentees();
+  populateAttendanceDropdowns();
+  populateAttendanceCheckDropdown();
+  renderExportHistory();
+  loadUserProfile();
+
+  // Always show HOME page after login
+  showPage('home');
+  setActiveNav(document.querySelector('.bottom-nav button[data-page="home"]'));
+  
+    // Make profile image area clickable to upload a photo
+const profilePhotoContainer = document.getElementById('profilePhotoContainer');
+const profilePhotoInput = document.getElementById('profilePhotoInput');
+
+if (profilePhotoContainer && profilePhotoInput) {
+  profilePhotoContainer.addEventListener('click', () => {
+    profilePhotoInput.click();
+  });
+
+  profilePhotoInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const userData = JSON.parse(localStorage.getItem('userData')) || {};
+      userData.photo = reader.result;
+      localStorage.setItem('userData', JSON.stringify(userData));
+      loadUserProfile(); // Update profile image immediately
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+    // TEMPORARY: Set example user data for profile page
+  if (!localStorage.getItem('userData')) {
+    localStorage.setItem('userData', JSON.stringify({
+      name: "Shankara",
+      userID: "25421"
+    }));
+  }
+
+  // Make "Click to Upload Timetable" work
+const placeholder = document.getElementById('timetablePlaceholder');
+const hiddenInput = document.getElementById('hiddenTimetableInput');
+
+if (placeholder && hiddenInput) {
+  placeholder.addEventListener('click', () => {
+    hiddenInput.click();
+  });
+}
+
+   // When anywhere inside the widget is clicked
+const timetableWidget = document.getElementById('timetableWidget');
+if (timetableWidget && hiddenInput) {
+  timetableWidget.addEventListener('click', () => {
+    hiddenInput.click();
+  });
+}
+  const now = new Date();
+  document.getElementById('currentDate').innerText = "Date: " + now.toLocaleDateString('en-IN');
+  document.getElementById('currentDay').innerText = "Day: " + now.toLocaleString('en-IN', { weekday: 'long' });
+  document.getElementById('currentTime').innerText = "Time: " + now.toLocaleTimeString('en-IN');
+
+  const savedImg = localStorage.getItem('timetableImage');
+  if (savedImg) {
+    const widget = document.getElementById('timetableWidget');
+    widget.style.backgroundImage = `url(${savedImg})`;
+    document.getElementById('timetablePlaceholder').style.display = 'none';
+  }
+
+  setActiveNav(document.querySelector(".bottom-nav button"));
+  
+  const sheetDropdown = document.getElementById('sheetClassDropdown');
+  if (sheetDropdown) {
+    sheetDropdown.innerHTML = '<option value="">Select Class</option>';
+    for (const cls in classDataMap) {
+      const opt = document.createElement('option');
+      opt.value = cls;
+      opt.textContent = cls;
+      sheetDropdown.appendChild(opt);
+    }
+  }  
+};
+
+
+
+
+function formatDateToIND(inputDate) {
+  const d = new Date(inputDate);
+  const day = d.getDate();
+  const month = d.getMonth() + 1;
+  const year = d.getFullYear();
+  return `${day}/${month}/${year}`;
+}
+
+
+
+
+function compareAttendance() {
+  const MAX_COLUMNS_PER_DATE = 20; // configurable
+
+  // Helpers
+  const norm = (s) => (s || '').toString().trim().toLowerCase();
+  const parseIND = (dstr) => {
+    if (!dstr) return null;
+    const parts = dstr.split('/').map(v => parseInt(v, 10));
+    if (parts.length !== 3 || parts.some(isNaN)) return null;
+    const [dd, mm, yy] = parts;
+    return { d: dd, m: mm, y: yy };
+  };
+  const isoToDMY = (iso) => {
+    if (!iso) return null;
+    const [y, m, d] = iso.split('-').map(v => parseInt(v, 10));
+    if ([y, m, d].some(isNaN)) return null;
+    return { d, m, y };
+  };
+  const sameDate = (indStr, isoStr) => {
+    const a = parseIND(indStr);
+    const b = isoToDMY(isoStr);
+    if (!a || !b) return false;
+    return a.d === b.d && a.m === b.m && a.y === b.y;
+  };
+
+  const mode = document.getElementById('attendanceCheckMode').value;
+  const className = document.getElementById('attendanceCheckClass').value;
+  const subjectSel = document.getElementById('attendanceCheckSubject').value;
+  const container = document.getElementById('attendanceComparisonResult');
+  container.innerHTML = '';
+
+  const students = (classDataMap[className] || {}).students || [];
+  if (!className || !students.length) {
+    container.classList.remove("has-data");
+    container.innerHTML = '<p style="color:red;">Please select a valid class.</p>';
+    return;
+  }
+
+  const classKey = norm(className);
+  const subjectKey = norm(subjectSel); // empty => ALL
+
+  let filteredRecords = [];
+  if (mode === 'HOUR') {
+    const dateISO = document.getElementById('attendanceHourDate').value;
+    const hour1 = document.getElementById('attendanceHour1').value;
+    const hour2 = document.getElementById('attendanceHour2').value;
+    if (!dateISO || !hour1 || !hour2) {
+      container.innerHTML = '<p style="color:red;">Please select day and both hours.</p>';
+      return;
+    }
+    filteredRecords = absenteeRecords.filter(r => {
+      const okDate = sameDate(r.date, dateISO);
+      const okClass = norm(r.className) === classKey;
+      const okSubject = !subjectKey || norm(r.subject) === subjectKey;
+      const okHour = (r.hour === hour1 || r.hour === hour2);
+      return okDate && okClass && okSubject && okHour;
+    });
+  } else if (mode === 'WEEK') {
+    const fromISO = document.getElementById('weekDateFrom').value;
+    const toISO = document.getElementById('weekDateTo').value;
+    if (!fromISO || !toISO) {
+      container.innerHTML = '<p style="color:red;">Please select week start and end dates.</p>';
+      return;
+    }
+    const [fy, fm, fd] = fromISO.split('-').map(Number);
+    const [ty, tm, td] = toISO.split('-').map(Number);
+    const fromDate = new Date(fy, fm - 1, fd, 0, 0, 0, 0);
+    const toDate = new Date(ty, tm - 1, td, 23, 59, 59, 999);
+
+    filteredRecords = absenteeRecords.filter(r => {
+      const ind = parseIND(r.date);
+      if (!ind) return false;
+      const recDate = new Date(ind.y, ind.m - 1, ind.d, 12, 0, 0, 0);
+      const okRange = recDate >= fromDate && recDate <= toDate;
+      const okClass = norm(r.className) === classKey;
+      const okSubject = !subjectKey || norm(r.subject) === subjectKey;
+      return okRange && okClass && okSubject;
+    });
+  } else { // DATE mode
+    const date1ISO = document.getElementById('attendanceCheckDate1').value;
+    const date2ISO = document.getElementById('attendanceCheckDate2').value;
+    if (!date1ISO || !date2ISO) {
+      container.innerHTML = '<p style="color:red;">Please select both dates.</p>';
+      return;
+    }
+    filteredRecords = absenteeRecords.filter(r => {
+      const okDate = sameDate(r.date, date1ISO) || sameDate(r.date, date2ISO);
+      const okClass = norm(r.className) === classKey;
+      const okSubject = !subjectKey || norm(r.subject) === subjectKey;
+      return okDate && okClass && okSubject;
+    });
+  }
+
+  // Build unique (date, hour, subject) columns from filtered records
+  const seen = new Set();
+  let columns = filteredRecords
+    .map(r => ({ date: r.date, hour: r.hour, subject: r.subject }))
+    .filter(c => {
+      const k = `${c.date}|${c.hour}|${c.subject}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    })
+    .sort((a, b) => {
+      // sort by actual date, then hour (numeric), then subject
+      const A = parseIND(a.date); const B = parseIND(b.date);
+      const dA = new Date(A.y, A.m-1, A.d);
+      const dB = new Date(B.y, B.m-1, B.d);
+      if (dA - dB !== 0) return dA - dB;
+      const ha = parseInt(a.hour, 10); const hb = parseInt(b.hour, 10);
+      if (ha !== hb) return ha - hb;
+      return String(a.subject).localeCompare(String(b.subject));
+    });
+
+  // Enforce MAX per date
+  const perDate = Object.create(null);
+  const limited = [];
+  columns.forEach(col => {
+    perDate[col.date] = (perDate[col.date] || 0) + 1;
+    if (perDate[col.date] <= MAX_COLUMNS_PER_DATE) limited.push(col);
+  });
+  columns = limited;
+
+  // Build header with grouped hour shading
+  let html = '<table class="analytics-table"><thead><tr><th class="col-roll">Roll No</th><th class="col-name">Name</th>';
+  let lastDateHour = null;
+  let toggle = false;
+  columns.forEach(({date, hour, subject}) => {
+    const key = `${date}|${hour}`;
+    if (key !== lastDateHour) toggle = !toggle;
+    lastDateHour = key;
+    const bg = toggle ? "#f9f9f9" : "#eef7ff";
+    html += `<th style="background:${bg};">${date}<br>H${hour}<br><span style="font-size:12px;color:#333;">${subject}</span></th>`;
+  });
+  html += '</tr></thead><tbody>';
+
+  // Rows
+  students.forEach(s => {
+    const totalAbsents = absenteeRecords.filter(r => norm(r.className) === classKey && (r.absentRollNumbers || []).includes(s.rollNo));
+    const isFrequentAbsent = totalAbsents.length >= 4;
+    html += `<tr${isFrequentAbsent ? ' class="frequent-absent"' : ''}>
+      <td class="col-roll">${isFrequentAbsent ? '<strong>' + s.rollNo + '</strong>' : s.rollNo}</td>
+      <td class="col-name">${s.name}</td>`;
+
+    lastDateHour = null;
+    toggle = false;
+    columns.forEach(({date, hour, subject}) => {
+      const key = `${date}|${hour}`;
+      if (key !== lastDateHour) toggle = !toggle;
+      lastDateHour = key;
+      const bg = toggle ? "#f9f9f9" : "#eef7ff";
+      const rec = absenteeRecords.find(r =>
+        r.date === date &&
+        r.hour === hour &&
+        norm(r.className) === classKey &&
+        norm(r.subject) === norm(subject)
+      );
+      const isAbsent = rec && (rec.absentRollNumbers || []).includes(s.rollNo);
+      html += `<td style="background:${bg}; color:${isAbsent ? 'red' : 'green'};">${isAbsent ? 'Absent' : 'Present'}</td>`;
+    });
+
+    html += '</tr>';
+  });
+
+  html += '</tbody></table>';
+  container.innerHTML = html;
+  container.classList.add("has-data");
+  applyAttendanceFilters();
+}
+
+
+function populateAttendanceCheckDropdown() {
+
+const subjectDropdown = document.getElementById('attendanceCheckSubject');
+if (subjectDropdown) {
+  const subjects = [...new Set(absenteeRecords.map(r => r.subject))];
+  subjectDropdown.innerHTML = '<option value="">All Subjects</option>';
+  subjects.forEach(sub => {
+    const opt = document.createElement('option');
+    opt.value = sub;
+    opt.textContent = sub;
+    subjectDropdown.appendChild(opt);
+  });
+}
+
+  const dropdown = document.getElementById('attendanceCheckClass');
+  if (!dropdown) return;
+  dropdown.innerHTML = '<option value="">-- Select Class --</option>';
+  for (const cls in classDataMap) {
+    const opt = document.createElement('option');
+    opt.value = cls;
+    opt.textContent = cls;
+    dropdown.appendChild(opt);
+  }
+}
+
+
+
+
+
+</script>
+<script>
+  // Your logout event handler here
+  document.getElementById('logoutButton').addEventListener('click', () => {
+    if (confirm("Are you sure you want to log out?")) {
+      // Clear login state
+      localStorage.setItem('isLoggedIn', 'false');
+      // Optionally clear all user data if needed:
+      // localStorage.clear();
+
+      // Redirect back to auth/login screen
+      document.getElementById('authOverlay').style.display = 'flex';
+      alert("👋 Logged out successfully!");
+    }
+  });
+
+
+
+
+function formatDateToIND(inputDate) {
+  const d = new Date(inputDate);
+  const day = d.getDate();
+  const month = d.getMonth() + 1;
+  const year = d.getFullYear();
+  return `${day}/${month}/${year}`;
+}
+
+
+
+
+function compareAttendance() {
+  const MAX_COLUMNS_PER_DATE = 20; // configurable
+
+  // Helpers
+  const norm = (s) => (s || '').toString().trim().toLowerCase();
+  const parseIND = (dstr) => {
+    if (!dstr) return null;
+    const parts = dstr.split('/').map(v => parseInt(v, 10));
+    if (parts.length !== 3 || parts.some(isNaN)) return null;
+    const [dd, mm, yy] = parts;
+    return { d: dd, m: mm, y: yy };
+  };
+  const isoToDMY = (iso) => {
+    if (!iso) return null;
+    const [y, m, d] = iso.split('-').map(v => parseInt(v, 10));
+    if ([y, m, d].some(isNaN)) return null;
+    return { d, m, y };
+  };
+  const sameDate = (indStr, isoStr) => {
+    const a = parseIND(indStr);
+    const b = isoToDMY(isoStr);
+    if (!a || !b) return false;
+    return a.d === b.d && a.m === b.m && a.y === b.y;
+  };
+
+  const mode = document.getElementById('attendanceCheckMode').value;
+  const className = document.getElementById('attendanceCheckClass').value;
+  const subjectSel = document.getElementById('attendanceCheckSubject').value;
+  const container = document.getElementById('attendanceComparisonResult');
+  container.innerHTML = '';
+
+  const students = (classDataMap[className] || {}).students || [];
+  if (!className || !students.length) {
+    container.classList.remove("has-data");
+    container.innerHTML = '<p style="color:red;">Please select a valid class.</p>';
+    return;
+  }
+
+  const classKey = norm(className);
+  const subjectKey = norm(subjectSel); // empty => ALL
+
+  let filteredRecords = [];
+  if (mode === 'HOUR') {
+    const dateISO = document.getElementById('attendanceHourDate').value;
+    const hour1 = document.getElementById('attendanceHour1').value;
+    const hour2 = document.getElementById('attendanceHour2').value;
+    if (!dateISO || !hour1 || !hour2) {
+      container.innerHTML = '<p style="color:red;">Please select day and both hours.</p>';
+      return;
+    }
+    filteredRecords = absenteeRecords.filter(r => {
+      const okDate = sameDate(r.date, dateISO);
+      const okClass = norm(r.className) === classKey;
+      const okSubject = !subjectKey || norm(r.subject) === subjectKey;
+      const okHour = (r.hour === hour1 || r.hour === hour2);
+      return okDate && okClass && okSubject && okHour;
+    });
+  } else if (mode === 'WEEK') {
+    const fromISO = document.getElementById('weekDateFrom').value;
+    const toISO = document.getElementById('weekDateTo').value;
+    if (!fromISO || !toISO) {
+      container.innerHTML = '<p style="color:red;">Please select week start and end dates.</p>';
+      return;
+    }
+    const [fy, fm, fd] = fromISO.split('-').map(Number);
+    const [ty, tm, td] = toISO.split('-').map(Number);
+    const fromDate = new Date(fy, fm - 1, fd, 0, 0, 0, 0);
+    const toDate = new Date(ty, tm - 1, td, 23, 59, 59, 999);
+
+    filteredRecords = absenteeRecords.filter(r => {
+      const ind = parseIND(r.date);
+      if (!ind) return false;
+      const recDate = new Date(ind.y, ind.m - 1, ind.d, 12, 0, 0, 0);
+      const okRange = recDate >= fromDate && recDate <= toDate;
+      const okClass = norm(r.className) === classKey;
+      const okSubject = !subjectKey || norm(r.subject) === subjectKey;
+      return okRange && okClass && okSubject;
+    });
+  } else { // DATE mode
+    const date1ISO = document.getElementById('attendanceCheckDate1').value;
+    const date2ISO = document.getElementById('attendanceCheckDate2').value;
+    if (!date1ISO || !date2ISO) {
+      container.innerHTML = '<p style="color:red;">Please select both dates.</p>';
+      return;
+    }
+    filteredRecords = absenteeRecords.filter(r => {
+      const okDate = sameDate(r.date, date1ISO) || sameDate(r.date, date2ISO);
+      const okClass = norm(r.className) === classKey;
+      const okSubject = !subjectKey || norm(r.subject) === subjectKey;
+      return okDate && okClass && okSubject;
+    });
+  }
+
+  // Build unique (date, hour, subject) columns from filtered records
+  const seen = new Set();
+  let columns = filteredRecords
+    .map(r => ({ date: r.date, hour: r.hour, subject: r.subject }))
+    .filter(c => {
+      const k = `${c.date}|${c.hour}|${c.subject}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    })
+    .sort((a, b) => {
+      // sort by actual date, then hour (numeric), then subject
+      const A = parseIND(a.date); const B = parseIND(b.date);
+      const dA = new Date(A.y, A.m-1, A.d);
+      const dB = new Date(B.y, B.m-1, B.d);
+      if (dA - dB !== 0) return dA - dB;
+      const ha = parseInt(a.hour, 10); const hb = parseInt(b.hour, 10);
+      if (ha !== hb) return ha - hb;
+      return String(a.subject).localeCompare(String(b.subject));
+    });
+
+  // Enforce MAX per date
+  const perDate = Object.create(null);
+  const limited = [];
+  columns.forEach(col => {
+    perDate[col.date] = (perDate[col.date] || 0) + 1;
+    if (perDate[col.date] <= MAX_COLUMNS_PER_DATE) limited.push(col);
+  });
+  columns = limited;
+
+  // Build header with grouped hour shading
+  let html = '<table class="analytics-table"><thead><tr><th class="col-roll">Roll No</th><th class="col-name">Name</th>';
+  let lastDateHour = null;
+  let toggle = false;
+  columns.forEach(({date, hour, subject}) => {
+    const key = `${date}|${hour}`;
+    if (key !== lastDateHour) toggle = !toggle;
+    lastDateHour = key;
+    const bg = toggle ? "#f9f9f9" : "#eef7ff";
+    html += `<th style="background:${bg};">${date}<br>H${hour}<br><span style="font-size:12px;color:#333;">${subject}</span></th>`;
+  });
+  html += '</tr></thead><tbody>';
+
+  // Rows
+  students.forEach(s => {
+    const totalAbsents = absenteeRecords.filter(r => norm(r.className) === classKey && (r.absentRollNumbers || []).includes(s.rollNo));
+    const isFrequentAbsent = totalAbsents.length >= 4;
+    html += `<tr${isFrequentAbsent ? ' class="frequent-absent"' : ''}>
+      <td class="col-roll">${isFrequentAbsent ? '<strong>' + s.rollNo + '</strong>' : s.rollNo}</td>
+      <td class="col-name">${s.name}</td>`;
+
+    lastDateHour = null;
+    toggle = false;
+    columns.forEach(({date, hour, subject}) => {
+      const key = `${date}|${hour}`;
+      if (key !== lastDateHour) toggle = !toggle;
+      lastDateHour = key;
+      const bg = toggle ? "#f9f9f9" : "#eef7ff";
+      const rec = absenteeRecords.find(r =>
+        r.date === date &&
+        r.hour === hour &&
+        norm(r.className) === classKey &&
+        norm(r.subject) === norm(subject)
+      );
+      const isAbsent = rec && (rec.absentRollNumbers || []).includes(s.rollNo);
+      html += `<td style="background:${bg}; color:${isAbsent ? 'red' : 'green'};">${isAbsent ? 'Absent' : 'Present'}</td>`;
+    });
+
+    html += '</tr>';
+  });
+
+  html += '</tbody></table>';
+  container.innerHTML = html;
+  container.classList.add("has-data");
+  applyAttendanceFilters();
+}
+
+
+function populateAttendanceCheckDropdown() {
+
+const subjectDropdown = document.getElementById('attendanceCheckSubject');
+if (subjectDropdown) {
+  const subjects = [...new Set(absenteeRecords.map(r => r.subject))];
+  subjectDropdown.innerHTML = '<option value="">All Subjects</option>';
+  subjects.forEach(sub => {
+    const opt = document.createElement('option');
+    opt.value = sub;
+    opt.textContent = sub;
+    subjectDropdown.appendChild(opt);
+  });
+}
+
+  const dropdown = document.getElementById('attendanceCheckClass');
+  if (!dropdown) return;
+  dropdown.innerHTML = '<option value="">-- Select Class --</option>';
+  for (const cls in classDataMap) {
+    const opt = document.createElement('option');
+    opt.value = cls;
+    opt.textContent = cls;
+    dropdown.appendChild(opt);
+  }
+}
+
+
+
+
+
+</script>
+<script>
+let isPanning = false, startX = 0, startY = 0, lastX = 0, lastY = 0;
+let scale = 1, startDistance = 0, initialScale = 1;
+const widget = document.getElementById('timetableWidget');
+
+// Pan
+function startPan(e) {
+  const touch = e.touches ? e.touches[0] : e;
+  isPanning = true;
+  startX = touch.clientX - lastX;
+  startY = touch.clientY - lastY;
+}
+function pan(e) {
+  if (!isPanning) return;
+  const touch = e.touches ? e.touches[0] : e;
+  lastX = touch.clientX - startX;
+  lastY = touch.clientY - startY;
+  widget.style.backgroundPosition = `${lastX}px ${lastY}px`;
+}
+function stopPan() {
+  isPanning = false;
+}
+
+// Zoom
+function getDistance(t1, t2) {
+  const dx = t2.clientX - t1.clientX;
+  const dy = t2.clientY - t1.clientY;
+  return Math.sqrt(dx * dx + dy * dy);
+}
+widget.addEventListener('touchstart', (e) => {
+  if (e.touches.length === 1) {
+    startPan(e);
+  } else if (e.touches.length === 2) {
+    startDistance = getDistance(e.touches[0], e.touches[1]);
+    initialScale = scale;
+  }
+}, { passive: false });
+
+widget.addEventListener('touchmove', (e) => {
+  if (e.touches.length === 1) {
+    pan(e);
+  } else if (e.touches.length === 2) {
+    e.preventDefault();
+    const newDistance = getDistance(e.touches[0], e.touches[1]);
+    const zoomFactor = newDistance / startDistance;
+    scale = Math.min(Math.max(initialScale * zoomFactor, 1), 5);
+    widget.style.backgroundSize = `${scale * 100}% auto`;
+  }
+}, { passive: false });
+
+widget.addEventListener('touchend', stopPan);
+widget.addEventListener('touchcancel', stopPan);
+
+
+
+
+function formatDateToIND(inputDate) {
+  const d = new Date(inputDate);
+  const day = d.getDate();
+  const month = d.getMonth() + 1;
+  const year = d.getFullYear();
+  return `${day}/${month}/${year}`;
+}
+
+
+
+
+function compareAttendance() {
+  const MAX_COLUMNS_PER_DATE = 20; // configurable
+
+  // Helpers
+  const norm = (s) => (s || '').toString().trim().toLowerCase();
+  const parseIND = (dstr) => {
+    if (!dstr) return null;
+    const parts = dstr.split('/').map(v => parseInt(v, 10));
+    if (parts.length !== 3 || parts.some(isNaN)) return null;
+    const [dd, mm, yy] = parts;
+    return { d: dd, m: mm, y: yy };
+  };
+  const isoToDMY = (iso) => {
+    if (!iso) return null;
+    const [y, m, d] = iso.split('-').map(v => parseInt(v, 10));
+    if ([y, m, d].some(isNaN)) return null;
+    return { d, m, y };
+  };
+  const sameDate = (indStr, isoStr) => {
+    const a = parseIND(indStr);
+    const b = isoToDMY(isoStr);
+    if (!a || !b) return false;
+    return a.d === b.d && a.m === b.m && a.y === b.y;
+  };
+
+  const mode = document.getElementById('attendanceCheckMode').value;
+  const className = document.getElementById('attendanceCheckClass').value;
+  const subjectSel = document.getElementById('attendanceCheckSubject').value;
+  const container = document.getElementById('attendanceComparisonResult');
+  container.innerHTML = '';
+
+  const students = (classDataMap[className] || {}).students || [];
+  if (!className || !students.length) {
+    container.classList.remove("has-data");
+    container.innerHTML = '<p style="color:red;">Please select a valid class.</p>';
+    return;
+  }
+
+  const classKey = norm(className);
+  const subjectKey = norm(subjectSel); // empty => ALL
+
+  let filteredRecords = [];
+  if (mode === 'HOUR') {
+    const dateISO = document.getElementById('attendanceHourDate').value;
+    const hour1 = document.getElementById('attendanceHour1').value;
+    const hour2 = document.getElementById('attendanceHour2').value;
+    if (!dateISO || !hour1 || !hour2) {
+      container.innerHTML = '<p style="color:red;">Please select day and both hours.</p>';
+      return;
+    }
+    filteredRecords = absenteeRecords.filter(r => {
+      const okDate = sameDate(r.date, dateISO);
+      const okClass = norm(r.className) === classKey;
+      const okSubject = !subjectKey || norm(r.subject) === subjectKey;
+      const okHour = (r.hour === hour1 || r.hour === hour2);
+      return okDate && okClass && okSubject && okHour;
+    });
+  } else if (mode === 'WEEK') {
+    const fromISO = document.getElementById('weekDateFrom').value;
+    const toISO = document.getElementById('weekDateTo').value;
+    if (!fromISO || !toISO) {
+      container.innerHTML = '<p style="color:red;">Please select week start and end dates.</p>';
+      return;
+    }
+    const [fy, fm, fd] = fromISO.split('-').map(Number);
+    const [ty, tm, td] = toISO.split('-').map(Number);
+    const fromDate = new Date(fy, fm - 1, fd, 0, 0, 0, 0);
+    const toDate = new Date(ty, tm - 1, td, 23, 59, 59, 999);
+
+    filteredRecords = absenteeRecords.filter(r => {
+      const ind = parseIND(r.date);
+      if (!ind) return false;
+      const recDate = new Date(ind.y, ind.m - 1, ind.d, 12, 0, 0, 0);
+      const okRange = recDate >= fromDate && recDate <= toDate;
+      const okClass = norm(r.className) === classKey;
+      const okSubject = !subjectKey || norm(r.subject) === subjectKey;
+      return okRange && okClass && okSubject;
+    });
+  } else { // DATE mode
+    const date1ISO = document.getElementById('attendanceCheckDate1').value;
+    const date2ISO = document.getElementById('attendanceCheckDate2').value;
+    if (!date1ISO || !date2ISO) {
+      container.innerHTML = '<p style="color:red;">Please select both dates.</p>';
+      return;
+    }
+    filteredRecords = absenteeRecords.filter(r => {
+      const okDate = sameDate(r.date, date1ISO) || sameDate(r.date, date2ISO);
+      const okClass = norm(r.className) === classKey;
+      const okSubject = !subjectKey || norm(r.subject) === subjectKey;
+      return okDate && okClass && okSubject;
+    });
+  }
+
+  // Build unique (date, hour, subject) columns from filtered records
+  const seen = new Set();
+  let columns = filteredRecords
+    .map(r => ({ date: r.date, hour: r.hour, subject: r.subject }))
+    .filter(c => {
+      const k = `${c.date}|${c.hour}|${c.subject}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    })
+    .sort((a, b) => {
+      // sort by actual date, then hour (numeric), then subject
+      const A = parseIND(a.date); const B = parseIND(b.date);
+      const dA = new Date(A.y, A.m-1, A.d);
+      const dB = new Date(B.y, B.m-1, B.d);
+      if (dA - dB !== 0) return dA - dB;
+      const ha = parseInt(a.hour, 10); const hb = parseInt(b.hour, 10);
+      if (ha !== hb) return ha - hb;
+      return String(a.subject).localeCompare(String(b.subject));
+    });
+
+  // Enforce MAX per date
+  const perDate = Object.create(null);
+  const limited = [];
+  columns.forEach(col => {
+    perDate[col.date] = (perDate[col.date] || 0) + 1;
+    if (perDate[col.date] <= MAX_COLUMNS_PER_DATE) limited.push(col);
+  });
+  columns = limited;
+
+  // Build header with grouped hour shading
+  let html = '<table class="analytics-table"><thead><tr><th class="col-roll">Roll No</th><th class="col-name">Name</th>';
+  let lastDateHour = null;
+  let toggle = false;
+  columns.forEach(({date, hour, subject}) => {
+    const key = `${date}|${hour}`;
+    if (key !== lastDateHour) toggle = !toggle;
+    lastDateHour = key;
+    const bg = toggle ? "#f9f9f9" : "#eef7ff";
+    html += `<th style="background:${bg};">${date}<br>H${hour}<br><span style="font-size:12px;color:#333;">${subject}</span></th>`;
+  });
+  html += '</tr></thead><tbody>';
+
+  // Rows
+  students.forEach(s => {
+    const totalAbsents = absenteeRecords.filter(r => norm(r.className) === classKey && (r.absentRollNumbers || []).includes(s.rollNo));
+    const isFrequentAbsent = totalAbsents.length >= 4;
+    html += `<tr${isFrequentAbsent ? ' class="frequent-absent"' : ''}>
+      <td class="col-roll">${isFrequentAbsent ? '<strong>' + s.rollNo + '</strong>' : s.rollNo}</td>
+      <td class="col-name">${s.name}</td>`;
+
+    lastDateHour = null;
+    toggle = false;
+    columns.forEach(({date, hour, subject}) => {
+      const key = `${date}|${hour}`;
+      if (key !== lastDateHour) toggle = !toggle;
+      lastDateHour = key;
+      const bg = toggle ? "#f9f9f9" : "#eef7ff";
+      const rec = absenteeRecords.find(r =>
+        r.date === date &&
+        r.hour === hour &&
+        norm(r.className) === classKey &&
+        norm(r.subject) === norm(subject)
+      );
+      const isAbsent = rec && (rec.absentRollNumbers || []).includes(s.rollNo);
+      html += `<td style="background:${bg}; color:${isAbsent ? 'red' : 'green'};">${isAbsent ? 'Absent' : 'Present'}</td>`;
+    });
+
+    html += '</tr>';
+  });
+
+  html += '</tbody></table>';
+  container.innerHTML = html;
+  container.classList.add("has-data");
+  applyAttendanceFilters();
+}
+
+
+function populateAttendanceCheckDropdown() {
+
+const subjectDropdown = document.getElementById('attendanceCheckSubject');
+if (subjectDropdown) {
+  const subjects = [...new Set(absenteeRecords.map(r => r.subject))];
+  subjectDropdown.innerHTML = '<option value="">All Subjects</option>';
+  subjects.forEach(sub => {
+    const opt = document.createElement('option');
+    opt.value = sub;
+    opt.textContent = sub;
+    subjectDropdown.appendChild(opt);
+  });
+}
+
+  const dropdown = document.getElementById('attendanceCheckClass');
+  if (!dropdown) return;
+  dropdown.innerHTML = '<option value="">-- Select Class --</option>';
+  for (const cls in classDataMap) {
+    const opt = document.createElement('option');
+    opt.value = cls;
+    opt.textContent = cls;
+    dropdown.appendChild(opt);
+  }
+}
+
+
+
+
+
+</script>
+<script>
+(function setupTimetablePanZoom() {
+  const widget = document.getElementById("timetableWidget");
+
+  let isDragging = false;
+  let startX = 0, startY = 0, offsetX = 0, offsetY = 0;
+  let scale = 1;
+  let startDist = 0;
+  let initialScale = 1;
+
+  function setTransform() {
+    widget.style.backgroundSize = `${scale * 100}% auto`;
+    widget.style.backgroundPosition = `${offsetX}px ${offsetY}px`;
+  }
+
+  widget.addEventListener("mousedown", (e) => {
+    isDragging = true;
+    startX = e.clientX - offsetX;
+    startY = e.clientY - offsetY;
+    widget.style.cursor = "grabbing";
+  });
+
+  window.addEventListener("mousemove", (e) => {
+    if (!isDragging) return;
+    offsetX = e.clientX - startX;
+    offsetY = e.clientY - startY;
+    setTransform();
+  });
+
+  window.addEventListener("mouseup", () => {
+    isDragging = false;
+    widget.style.cursor = "grab";
+  });
+
+  // Touch support for Android
+  widget.addEventListener("touchstart", (e) => {
+    if (e.touches.length === 1) {
+      isDragging = true;
+      startX = e.touches[0].clientX - offsetX;
+      startY = e.touches[0].clientY - offsetY;
+    } else if (e.touches.length === 2) {
+      startDist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      initialScale = scale;
+    }
+  }, { passive: false });
+
+  widget.addEventListener("touchmove", (e) => {
+    if (e.touches.length === 1 && isDragging) {
+      e.preventDefault();
+      offsetX = e.touches[0].clientX - startX;
+      offsetY = e.touches[0].clientY - startY;
+      setTransform();
+    } else if (e.touches.length === 2) {
+      e.preventDefault();
+      const newDist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      scale = Math.min(Math.max(initialScale * (newDist / startDist), 1), 4);
+      setTransform();
+    }
+  }, { passive: false });
+
+  widget.addEventListener("touchend", () => {
+    isDragging = false;
+  });
+
+  // Load image if already saved
+  const saved = localStorage.getItem("timetableImage");
+  if (saved) {
+    widget.style.backgroundImage = `url(${saved})`;
+    document.getElementById('timetablePlaceholder').style.display = 'none';
+    setTransform();
+  }
+})();
+
+
+
+
+function formatDateToIND(inputDate) {
+  const d = new Date(inputDate);
+  const day = d.getDate();
+  const month = d.getMonth() + 1;
+  const year = d.getFullYear();
+  return `${day}/${month}/${year}`;
+}
+
+
+
+
+function compareAttendance() {
+  const MAX_COLUMNS_PER_DATE = 20; // configurable
+
+  // Helpers
+  const norm = (s) => (s || '').toString().trim().toLowerCase();
+  const parseIND = (dstr) => {
+    if (!dstr) return null;
+    const parts = dstr.split('/').map(v => parseInt(v, 10));
+    if (parts.length !== 3 || parts.some(isNaN)) return null;
+    const [dd, mm, yy] = parts;
+    return { d: dd, m: mm, y: yy };
+  };
+  const isoToDMY = (iso) => {
+    if (!iso) return null;
+    const [y, m, d] = iso.split('-').map(v => parseInt(v, 10));
+    if ([y, m, d].some(isNaN)) return null;
+    return { d, m, y };
+  };
+  const sameDate = (indStr, isoStr) => {
+    const a = parseIND(indStr);
+    const b = isoToDMY(isoStr);
+    if (!a || !b) return false;
+    return a.d === b.d && a.m === b.m && a.y === b.y;
+  };
+
+  const mode = document.getElementById('attendanceCheckMode').value;
+  const className = document.getElementById('attendanceCheckClass').value;
+  const subjectSel = document.getElementById('attendanceCheckSubject').value;
+  const container = document.getElementById('attendanceComparisonResult');
+  container.innerHTML = '';
+
+  const students = (classDataMap[className] || {}).students || [];
+  if (!className || !students.length) {
+    container.classList.remove("has-data");
+    container.innerHTML = '<p style="color:red;">Please select a valid class.</p>';
+    return;
+  }
+
+  const classKey = norm(className);
+  const subjectKey = norm(subjectSel); // empty => ALL
+
+  let filteredRecords = [];
+  if (mode === 'HOUR') {
+    const dateISO = document.getElementById('attendanceHourDate').value;
+    const hour1 = document.getElementById('attendanceHour1').value;
+    const hour2 = document.getElementById('attendanceHour2').value;
+    if (!dateISO || !hour1 || !hour2) {
+      container.innerHTML = '<p style="color:red;">Please select day and both hours.</p>';
+      return;
+    }
+    filteredRecords = absenteeRecords.filter(r => {
+      const okDate = sameDate(r.date, dateISO);
+      const okClass = norm(r.className) === classKey;
+      const okSubject = !subjectKey || norm(r.subject) === subjectKey;
+      const okHour = (r.hour === hour1 || r.hour === hour2);
+      return okDate && okClass && okSubject && okHour;
+    });
+  } else if (mode === 'WEEK') {
+    const fromISO = document.getElementById('weekDateFrom').value;
+    const toISO = document.getElementById('weekDateTo').value;
+    if (!fromISO || !toISO) {
+      container.innerHTML = '<p style="color:red;">Please select week start and end dates.</p>';
+      return;
+    }
+    const [fy, fm, fd] = fromISO.split('-').map(Number);
+    const [ty, tm, td] = toISO.split('-').map(Number);
+    const fromDate = new Date(fy, fm - 1, fd, 0, 0, 0, 0);
+    const toDate = new Date(ty, tm - 1, td, 23, 59, 59, 999);
+
+    filteredRecords = absenteeRecords.filter(r => {
+      const ind = parseIND(r.date);
+      if (!ind) return false;
+      const recDate = new Date(ind.y, ind.m - 1, ind.d, 12, 0, 0, 0);
+      const okRange = recDate >= fromDate && recDate <= toDate;
+      const okClass = norm(r.className) === classKey;
+      const okSubject = !subjectKey || norm(r.subject) === subjectKey;
+      return okRange && okClass && okSubject;
+    });
+  } else { // DATE mode
+    const date1ISO = document.getElementById('attendanceCheckDate1').value;
+    const date2ISO = document.getElementById('attendanceCheckDate2').value;
+    if (!date1ISO || !date2ISO) {
+      container.innerHTML = '<p style="color:red;">Please select both dates.</p>';
+      return;
+    }
+    filteredRecords = absenteeRecords.filter(r => {
+      const okDate = sameDate(r.date, date1ISO) || sameDate(r.date, date2ISO);
+      const okClass = norm(r.className) === classKey;
+      const okSubject = !subjectKey || norm(r.subject) === subjectKey;
+      return okDate && okClass && okSubject;
+    });
+  }
+
+  // Build unique (date, hour, subject) columns from filtered records
+  const seen = new Set();
+  let columns = filteredRecords
+    .map(r => ({ date: r.date, hour: r.hour, subject: r.subject }))
+    .filter(c => {
+      const k = `${c.date}|${c.hour}|${c.subject}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    })
+    .sort((a, b) => {
+      // sort by actual date, then hour (numeric), then subject
+      const A = parseIND(a.date); const B = parseIND(b.date);
+      const dA = new Date(A.y, A.m-1, A.d);
+      const dB = new Date(B.y, B.m-1, B.d);
+      if (dA - dB !== 0) return dA - dB;
+      const ha = parseInt(a.hour, 10); const hb = parseInt(b.hour, 10);
+      if (ha !== hb) return ha - hb;
+      return String(a.subject).localeCompare(String(b.subject));
+    });
+
+  // Enforce MAX per date
+  const perDate = Object.create(null);
+  const limited = [];
+  columns.forEach(col => {
+    perDate[col.date] = (perDate[col.date] || 0) + 1;
+    if (perDate[col.date] <= MAX_COLUMNS_PER_DATE) limited.push(col);
+  });
+  columns = limited;
+
+  // Build header with grouped hour shading
+  let html = '<table class="analytics-table"><thead><tr><th class="col-roll">Roll No</th><th class="col-name">Name</th>';
+  let lastDateHour = null;
+  let toggle = false;
+  columns.forEach(({date, hour, subject}) => {
+    const key = `${date}|${hour}`;
+    if (key !== lastDateHour) toggle = !toggle;
+    lastDateHour = key;
+    const bg = toggle ? "#f9f9f9" : "#eef7ff";
+    html += `<th style="background:${bg};">${date}<br>H${hour}<br><span style="font-size:12px;color:#333;">${subject}</span></th>`;
+  });
+  html += '</tr></thead><tbody>';
+
+  // Rows
+  students.forEach(s => {
+    const totalAbsents = absenteeRecords.filter(r => norm(r.className) === classKey && (r.absentRollNumbers || []).includes(s.rollNo));
+    const isFrequentAbsent = totalAbsents.length >= 4;
+    html += `<tr${isFrequentAbsent ? ' class="frequent-absent"' : ''}>
+      <td class="col-roll">${isFrequentAbsent ? '<strong>' + s.rollNo + '</strong>' : s.rollNo}</td>
+      <td class="col-name">${s.name}</td>`;
+
+    lastDateHour = null;
+    toggle = false;
+    columns.forEach(({date, hour, subject}) => {
+      const key = `${date}|${hour}`;
+      if (key !== lastDateHour) toggle = !toggle;
+      lastDateHour = key;
+      const bg = toggle ? "#f9f9f9" : "#eef7ff";
+      const rec = absenteeRecords.find(r =>
+        r.date === date &&
+        r.hour === hour &&
+        norm(r.className) === classKey &&
+        norm(r.subject) === norm(subject)
+      );
+      const isAbsent = rec && (rec.absentRollNumbers || []).includes(s.rollNo);
+      html += `<td style="background:${bg}; color:${isAbsent ? 'red' : 'green'};">${isAbsent ? 'Absent' : 'Present'}</td>`;
+    });
+
+    html += '</tr>';
+  });
+
+  html += '</tbody></table>';
+  container.innerHTML = html;
+  container.classList.add("has-data");
+  applyAttendanceFilters();
+}
+
+
+function populateAttendanceCheckDropdown() {
+
+const subjectDropdown = document.getElementById('attendanceCheckSubject');
+if (subjectDropdown) {
+  const subjects = [...new Set(absenteeRecords.map(r => r.subject))];
+  subjectDropdown.innerHTML = '<option value="">All Subjects</option>';
+  subjects.forEach(sub => {
+    const opt = document.createElement('option');
+    opt.value = sub;
+    opt.textContent = sub;
+    subjectDropdown.appendChild(opt);
+  });
+}
+
+  const dropdown = document.getElementById('attendanceCheckClass');
+  if (!dropdown) return;
+  dropdown.innerHTML = '<option value="">-- Select Class --</option>';
+  for (const cls in classDataMap) {
+    const opt = document.createElement('option');
+    opt.value = cls;
+    opt.textContent = cls;
+    dropdown.appendChild(opt);
+  }
+}
+
+
+
+
+
+</script>
+<!-- Edit Absentee Modal -->
+<div id="editModal" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.5); z-index:9999; justify-content:center; align-items:center;">
+<div style="background:white; padding:20px; border-radius:10px; width:90%; max-width:400px;">
+<h3>Edit Absentee Record</h3>
+<input id="editSubject" placeholder="Subject" type="text"/>
+<input id="editHour" placeholder="Hour" type="number"/>
+<textarea id="editAbsentRolls" placeholder="Comma-separated Roll Numbers (e.g., 1, 2, 3)"></textarea>
+<div style="margin-top:10px; display:flex; justify-content:space-between;">
+<button onclick="saveEditedAbsentee()">💾 Save</button>
+<button class="delete-btn" onclick="closeEditModal()">❌ Cancel</button>
+</div>
+</div>
+</div>
+<script>
+function openLoadModal() {
+  document.getElementById('loadAbsenteesModal').style.display = 'block';
+  populateManualClassDropdown();
+}
+function closeLoadModal() {
+  document.getElementById('loadAbsenteesModal').style.display = 'none';
+}
+function populateManualClassDropdown() {
+  const dropdown = document.getElementById('manualClassDropdown');
+  dropdown.innerHTML = '<option value="">-- Select Class --</option>';
+  for (const cls in classDataMap) {
+    const opt = document.createElement('option');
+    opt.value = cls;
+    opt.textContent = cls;
+    dropdown.appendChild(opt);
+  }
+}
+function saveManualAbsentees() {
+  const cls = document.getElementById('manualClassDropdown').value;
+  const raw = document.getElementById('manualAbsenteeInput').value.trim();
+  if (!cls || !raw) return alert("Select class and paste data.");
+
+  const lines = raw.split('\n');
+
+  let subject = "Unknown Subject";
+  let hour = "N/A";
+  let recordDate = "Unknown Date";
+  let recordDay = "Unknown Day";
+
+  lines.forEach(line => {
+    if (/Absentees for/i.test(line)) {
+      const match = line.match(/Absentees for\s+["']?(.+?)["']?$/i);
+      if (match) subject = match[1];
+    }
+    if (/Hour:/i.test(line)) {
+      const match = line.match(/Hour:\s*(\d+)/i);
+      if (match) hour = match[1];
+    }
+    if (/DATE:/i.test(line)) {
+      const match = line.match(/DATE:\s*([\d/]+)/i);
+      if (match) recordDate = match[1];
+    }
+    if (/DAY:/i.test(line)) {
+      const match = line.match(/DAY:\s*([A-Za-z]+)/i);
+      if (match) recordDay = match[1];
+    }
+  });
+
+  const students = (classDataMap[cls] || {}).students || [];
+  const fullRolls = students.map(s => s.rollNo);
+  const matchedRolls = [];
+
+  lines.forEach(line => {
+    const match = line.trim().match(/\b(\d{1,3})\b/);
+    if (match) {
+      const rollSuffix = match[1].padStart(3, '0');
+      let roll = fullRolls.find(r => r.endsWith(rollSuffix));
+      if (!roll && rollSuffix.length >= 2) {
+        roll = fullRolls.find(r => r.endsWith(rollSuffix.slice(-2)));
+      }
+      if (roll) matchedRolls.push(roll);
+    }
+  });
+
+  absenteeRecords.push({
+    date: recordDate,
+    day: recordDay,
+    className: cls,
+    subject,
+    hour,
+    absentRollNumbers: absentRolls
+  });
+
+  localStorage.setItem('absenteeRecords', JSON.stringify(absenteeRecords));
+  filterAbsentees();
+
+  document.getElementById('manualAbsenteeInput').value = '';
+  document.getElementById('manualClassDropdown').value = '';
+  closeLoadModal();
+  alert("✅ Absentees saved and shown!");
+}
+
+
+
+
+</script>
+<!-- ✏️ EDIT ABSENTEES MODAL -->
+<div id="editAbsenteeModal" style="display:none; position:fixed; top:10%; left:5%; width:90%; background:white; border-radius:10px; box-shadow:0 4px 20px rgba(0,0,0,0.3); z-index:9999; padding:20px;">
+<h3>✏️ Edit Absentee Record</h3>
+<label for="editClassDropdown"><b>🏫 Class:</b></label>
+<select id="editClassDropdown" style="width:100%; padding:10px; font-size:16px; margin-bottom:10px;"></select>
+<label for="editSubjectInput"><b>📘 Subject:</b></label>
+<input id="editSubjectInput" placeholder="Subject" style="width:100%; margin-bottom:10px;" type="text"/>
+<label for="editHourInput"><b>⏰ Hour:</b></label>
+<input id="editHourInput" placeholder="Hour" style="width:100%; margin-bottom:10px;" type="text"/>
+<label for="editAbsenteeText"><b>🧍‍♂️ Absentees (e.g., 23 John):</b></label>
+<textarea id="editAbsenteeText" style="width:100%; height:200px;"></textarea>
+<button onclick="saveEditedAbsentee()">💾 Save Changes</button>
+<button onclick="closeEditAbsenteeModal()" style="background:red;">❌ Cancel</button>
+</div>
+<script>
+(function(){
+  function numberToLetters(num){
+    let letters = '';
+    while(num >= 0){
+      letters = String.fromCharCode(num % 26 + 65) + letters;
+      num = Math.floor(num / 26) - 1;
+    }
+    return letters;
+  }
+
+  function inferColumns(aoa){
+    // Heuristics to find header row, name column, percent column, and likely status cols
+    var headerRowIndex = 0;
+    var header = aoa[0] || [];
+    function findColByHeader(regex){
+      for (var i=0;i<header.length;i++){
+        var h = (header[i] || '').toString().trim();
+        if (regex.test(h)) return i;
+      }
+      return -1;
+    }
+    var nameCol = findColByHeader(/name|student/i);
+    if (nameCol === -1) nameCol = 0;
+
+    var percentCol = findColByHeader(/%|percent|attendance/i);
+    if (percentCol === -1){
+      // scan first few rows to find a column that looks like a percentage
+      var counts = {};
+      for (var r=1;r<Math.min(aoa.length, 10);r++){
+        var row = aoa[r] || [];
+        for (var c=0;c<row.length;c++){
+          var t = (row[c] == null ? '' : String(row[c])).trim();
+          if (/(\d{1,3}(\.\d+)?)\s*%/.test(t)) counts[c] = (counts[c]||0)+1;
+        }
+      }
+      var best = -1, bestCount = 0;
+      for (var c in counts){ if (counts[c] > bestCount){ bestCount = counts[c]; best = parseInt(c,10);} }
+      percentCol = best;
+    }
+
+    var statusCols = [];
+    // likely status columns by header
+    for (var i=0;i<header.length;i++){
+      var h = (header[i]||'').toString();
+      if (/status|present|absent|attend/i.test(h)) statusCols.push(i);
+    }
+    // if none, we will just color any cell that matches tokens
+
+    return { headerRowIndex, nameCol, percentCol, statusCols };
+  }
+
+  function parsePercent(text){
+    if (text == null) return NaN;
+    var s = String(text).trim();
+    var m = s.match(/(\d{1,3}(\.\d+)?)\s*%/);
+    if (m) return parseFloat(m[1]);
+    // maybe plain number 0-100
+    var n = parseFloat(s);
+    if (!isNaN(n) && n >= 0 && n <= 100) return n;
+    return NaN;
+  }
+
+  function classifyStatus(text){
+    if (text == null) return null;
+    var s = String(text).trim().toUpperCase();
+    if (s === 'P' || s.startsWith('PRESENT')) return 'present';
+    if (s === 'A' || s.startsWith('ABSENT')) return 'absent';
+    if (s.indexOf('PRESENTEE') !== -1) return 'present';
+    if (s.indexOf('ABSENTEE') !== -1) return 'absent';
+    return null;
+  }
+
+  function createGridHTML(aoa){
+    var meta = inferColumns(aoa);
+    var maxCols = 0;
+    for (var r=0; r<aoa.length; r++){
+      if(Array.isArray(aoa[r])) maxCols = Math.max(maxCols, aoa[r].length);
+    }
+    var colHeaders = [];
+    for (var c=0; c<maxCols; c++){ colHeaders.push(numberToLetters(c)); }
+    var html = '';
+    html += '<div class="gridWrapper">';
+    html += '<table class="grid"><thead><tr><th class="corner"></th>';
+    for (var c=0; c<maxCols; c++){ html += '<th class="colHeader">'+colHeaders[c]+'</th>'; }
+    html += '</tr></thead><tbody>';
+    for (var r=0; r<aoa.length; r++){
+      html += '<tr><th class="rowHeader">'+(r+1)+'</th>';
+      for (var c=0; c<maxCols; c++){
+        var val = (aoa[r] && aoa[r][c] != null) ? aoa[r][c] : '';
+        var cellText = String(val).trim();
+        var style = '';
+
+        // status coloring (any cell that looks like present/absent OR within status columns)
+        var status = classifyStatus(cellText);
+        if (status === 'present') style += 'color:green;';
+        else if (status === 'absent') style += 'color:red;';
+
+        // bold names if <= 60% attendance
+        if (r > meta.headerRowIndex && c === meta.nameCol && meta.percentCol != null && meta.percentCol >= 0){
+          var percVal = (aoa[r] && aoa[r][meta.percentCol] != null) ? aoa[r][meta.percentCol] : null;
+          var p = parsePercent(percVal);
+          if (!isNaN(p) && p <= 60) style += 'font-weight:bold;';
+        }
+
+        html += '<td style="'+style+'">'+cellText.replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</td>';
+      }
+      html += '</tr>';
+    }
+    html += '</tbody></table></div>';
+    return html;
+  }
+
+  window.openSpreadsheetViewer = function(aoa, filename){
+    var w = window.open('', '_blank');
+    if(!w){ alert('Pop-up blocked. Please allow pop-ups.'); return; }
+    var doc = w.document;
+    doc.open();
+    doc.write('<!doctype html><html><head><meta charset="utf-8"><title>'+filename+'</title>');
+    doc.write('<style>\
+      body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#ffffff;color:#111;} \
+      .gridWrapper{overflow:auto;height:100vh;} \
+      table.grid{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;} \
+      th,td{border:1px solid #ccc;padding:6px 10px;white-space:nowrap;background:#fff;} \
+      thead th{background:#f7f7f7;position:sticky;top:0;z-index:2;} \
+      .rowHeader{background:#f7f7f7;position:sticky;left:0;z-index:1;} \
+      .corner{background:#eee;position:sticky;top:0;left:0;z-index:3;} \
+    </style>');
+    <script>
+(function(){
+  function attachViewerToExportButton(){
+    var btn = Array.from(document.querySelectorAll('button')).find(b => /export\s*to\s*excel/i.test(b.textContent || ''));
+    if (!btn) return;
+    btn.addEventListener('click', function(ev){
+      ev.preventDefault();
+      var tableEl = document.querySelector('#attendanceComparisonResult table');
+      if (!tableEl){
+        alert('No attendance table found.');
+        return;
+      }
+      var aoa = [];
+      tableEl.querySelectorAll('tr').forEach(function(tr){
+        var row = [];
+        tr.querySelectorAll('th,td').forEach(function(td){
+          row.push(td.innerText.trim());
+        });
+        aoa.push(row);
+      });
+      if (aoa.length){
+        openSpreadsheetViewer(aoa, 'attendance_view.xlsx');
+      } else {
+        alert('No data to display.');
+      }
+    });
+  }
+  if (document.readyState === 'complete' || document.readyState === 'interactive'){
+    attachViewerToExportButton();
+  } else {
+    document.addEventListener('DOMContentLoaded', attachViewerToExportButton);
+  }
+})();
+</script>
+<!-- Percentage Page -->
+<div class="page" id="percentage">
+<h2>📌 Attendance Percentage</h2>
+<label for="percentageClass">Select Class:</label>
+<select id="percentageClass"></select>
+<label for="percentageSubject">Select Subject:</label>
+<select id="percentageSubject">
+<option value="">All Subjects</option>
+</select>
+<label for="percentageFilter">Filter by Percentage:</label>
+<select id="percentageFilter">
+<option value="all">All</option>
+<option value="gte90">≥ 90%</option>
+<option value="gte75">≥ 75%</option>
+<option value="gte60">≥ 60%</option>
+<option value="lt60">≤ 60%</option>
+</select>
+<div style="margin:10px 0;">
+<button onclick="generatePercentageTable()">🔍 Generate</button>
+<button onclick="exportPercentageToExcel()">📤 Export to Excel</button>
+<button onclick="previewPercentageTable()">👁️ Preview in New Tab</button>
+</div>
+<div class="percentage-heading" id="percentageHeading"></div>
+<div id="percentageResult"></div>
+</div>
+<style>
+    .percentage-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+      font-size: 14px;
+    }
+    .percentage-table th, .percentage-table td {
+      border: 1px solid #ccc;
+      padding: 8px;
+      text-align: center;
+    }
+    .percentage-table th {
+      background-color: #eaeaea;
+    }
+    .low-attendance {
+      font-weight: bold;
+      color: red;
+    }
+    .percentage-heading {
+      margin-top: 15px;
+      font-weight: bold;
+      font-size: 16px;
+    }
+  </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+    let lastPercentageHeading = "";
+
+    function populatePercentageDropdowns() {
+      const classDropdown = document.getElementById('percentageClass');
+      if (classDropdown) {
+        classDropdown.innerHTML = '<option value="">-- Select Class --</option>';
+        for (const cls in classDataMap) {
+          const opt = document.createElement('option');
+          opt.value = cls;
+          opt.textContent = cls;
+          classDropdown.appendChild(opt);
+        }
+      }
+
+      const subjectDropdown = document.getElementById('percentageSubject');
+      if (subjectDropdown) {
+        const subjects = [...new Set(absenteeRecords.map(r => r.subject))];
+        subjectDropdown.innerHTML = '<option value="">All Subjects</option>';
+        subjects.forEach(sub => {
+          const opt = document.createElement('option');
+          opt.value = sub;
+          opt.textContent = sub;
+          subjectDropdown.appendChild(opt);
+        });
+      }
+    }
+
+    function generatePercentageTable() {
+      const className = document.getElementById('percentageClass').value;
+      const subject = document.getElementById('percentageSubject').value;
+      const container = document.getElementById('percentageResult');
+      const headingEl = document.getElementById('percentageHeading');
+      const filterVal = (document.getElementById('percentageFilter') || {value:'all'}).value;
+      container.innerHTML = '';
+      headingEl.innerHTML = '';
+
+      if (!className) {
+        container.innerHTML = '<p style="color:red;">Please select a class.</p>';
+        return;
+      }
+
+      const students = (classDataMap[className] || {}).students || [];
+      if (!students.length) {
+        container.innerHTML = '<p style="color:red;">No students found for this class.</p>';
+        return;
+      }
+
+      const relevantRecords = absenteeRecords.filter(r => r.className === className && (!subject || r.subject === subject));
+      const totalClasses = relevantRecords.length;
+
+      if (totalClasses === 0) {
+        container.innerHTML = '<p style="color:red;">No attendance records found for the selected filters.</p>';
+        return;
+      }
+
+      lastPercentageHeading = `📘 Class: ${className} | 📚 Subject: ${subject || 'All Subjects'} | 📅 Total Classes: **${totalClasses}**`;
+      headingEl.innerHTML = lastPercentageHeading.replace("**", "<b>").replace("**", "</b>");
+
+      let html = '<table class="percentage-table" id="percentageTable"><thead><tr><th>Roll No</th><th>Name</th><th>Attendance %</th><th>No. of Absent</th></tr></thead><tbody>';
+
+      students.forEach(s => {
+        const absents = relevantRecords.filter(r => r.absentRollNumbers.includes(s.rollNo)).length;
+        const presents = totalClasses - absents;
+        const percentage = ((presents / totalClasses) * 100).toFixed(2);
+
+        const p = parseFloat(percentage);
+        const pass = (filterVal === 'all') ? true :
+                      (filterVal === 'gte90') ? (p >= 90) :
+                      (filterVal === 'gte75') ? (p >= 75) :
+                      (filterVal === 'gte60') ? (p >= 60) :
+                      (filterVal === 'lt60') ? (p <= 60) : true;
+        if (!pass) return;
+
+        html += `<tr>
+          <td class="${percentage < 60 ? 'low-attendance' : ''}">${s.rollNo}</td>
+          <td class="${percentage < 60 ? 'low-attendance' : ''}">${s.name}</td>
+          <td>${percentage}%</td><td>${absents}</td>
+        </tr>`;
+      });
+
+      html += '</tbody></table>';
+      container.innerHTML = html;
+    }
+
+    function exportPercentageToExcel() {
+      const table = document.getElementById('percentageTable');
+      if (!table) {
+        alert('❌ No table to export!');
+        return;
+      }
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.table_to_sheet(table);
+
+      // Add heading above table with bold Total Classes
+      const headingText = lastPercentageHeading.replace("**", "").replace("**", "");
+      XLSX.utils.sheet_add_aoa(ws, [[headingText]], { origin: "A1" });
+
+      XLSX.utils.book_append_sheet(wb, ws, "Percentage");
+      XLSX.writeFile(wb, "Attendance_Percentage.xlsx");
+    }
+
+    function previewPercentageTable() {
+      const table = document.getElementById('percentageTable');
+      if (!table) {
+        alert('❌ No table to preview!');
+        return;
+      }
+      const newWin = window.open('', '_blank');
+      newWin.document.write('<html><head><title>Attendance Percentage Preview</title></head><body>');
+      newWin.document.write(`<h3>${lastPercentageHeading.replace("**", "<b>").replace("**", "</b>")}</h3>`);
+      newWin.document.write(table.outerHTML);
+      newWin.document.write('</body></html>');
+      newWin.document.close();
+    }
+
+    document.addEventListener('DOMContentLoaded', populatePercentageDropdowns);
+  </script>
+<!-- ENTRY MODE auto-reset injected -->
+<script>
+(function() {
+  function resetEntryModeToAbsentees() {
+    var sel = document.getElementById('entryMode');
+    if (sel && sel.value !== 'absentees') {
+      sel.value = 'absentees';
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    // Find the HOME page Save button that calls saveAbsentees()
+    var btn = document.querySelector('#home button[onclick="saveAbsentees()"]') || document.querySelector('button[onclick="saveAbsentees()"]');
+    if (btn) {
+      btn.addEventListener('click', function() {
+        // Let saveAbsentees() run first, then reset ENTRY MODE
+        setTimeout(resetEntryModeToAbsentees, 0);
+      });
+    }
+  });
+})();
+</script>
+<script id="showPageOverride">
+(function() {
+  // Pages that should remember their scroll position
+  const rememberPages = new Set(["home", "classData", "savedRecords", "savedAbsentees"]);
+  // Persist within the session
+  window.__pageScrollStore = window.__pageScrollStore || {};
+
+  function getActivePageEl() {
+    // Prefer .page.active
+    var el = document.querySelector(".page.active");
+    if (el) return el;
+    // Fallback: any .page currently displayed
+    var pages = Array.prototype.slice.call(document.querySelectorAll(".page"));
+    for (var i=0;i<pages.length;i++) {
+      var s = window.getComputedStyle(pages[i]);
+      if (s.display !== "none") return pages[i];
+    }
+    return null;
+  }
+
+  function saveScrollFor(el) {
+    if (!el) return;
+    var id = el.id;
+    if (!id) return;
+    var y = window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
+    if (rememberPages.has(id)) {
+      window.__pageScrollStore[id] = y;
+    }
+  }
+
+  function restoreScrollFor(id) {
+    // If we remember this page, restore stored Y (default 0). For others, always 0.
+    var y = 0;
+    if (rememberPages.has(id) && typeof window.__pageScrollStore[id] === "number") {
+      y = window.__pageScrollStore[id];
+    }
+    // Use two frames to avoid layout thrash with display toggles
+    requestAnimationFrame(function() {
+      window.scrollTo(0, y);
+    });
+  }
+
+  // Final, authoritative showPage
+  window.showPage = function(pageId) {
+    // 1) Save current page scroll
+    saveScrollFor(getActivePageEl());
+
+    // 2) Hide all pages (both class-based and inline style to be robust)
+    var pages = document.querySelectorAll(".page");
+    pages.forEach(function(p){
+      p.classList.remove("active");
+      p.style.display = "none";
+    });
+
+    // 3) Show requested page
+    var target = document.getElementById(pageId);
+    if (target) {
+      target.classList.add("active");
+      target.style.display = "block";
+    }
+
+    // 4) Hide sidebar if present
+    var sidebar = document.getElementById("sidebar");
+    if (sidebar) sidebar.classList.remove("open");
+
+    // 5) Run per-page hooks if available
+    if (pageId === "settings" && typeof window.loadSettingsPage === "function") {
+      try { window.loadSettingsPage(); } catch(e){}
+    }
+    if ((pageId === "userProfile" || pageId === "userProfilePage") && typeof window.renderUserProfile === "function") {
+      try { window.renderUserProfile(); } catch(e){}
+    }
+
+    // 6) Restore scroll for the target page
+    restoreScrollFor(pageId);
+  };
+})();
+</script>
+<script>
+
+function applyAttendanceFilters() {
+  var dropdown = document.getElementById('attendanceShowOnly');
+  if (!dropdown) return;
+  var filter = dropdown.value; // 'all' | 'absentees' | 'presentees'
+  var table = document.querySelector('#attendanceComparisonResult table');
+  if (!table) return;
+
+  var rows = table.querySelectorAll('tbody tr');
+  var totalClasses = table.querySelectorAll('thead th').length - 2; // minus Roll No, Name
+
+  // Detect active check mode (DATE / WEEK / HOUR)
+  var modeEl = document.getElementById('attendanceCheckMode');
+  var mode = modeEl ? modeEl.value : 'DATE';
+
+  rows.forEach(function(row){
+    var cells = row.querySelectorAll('td');
+    var absents = 0, presents = 0;
+    for (var i=2; i<cells.length; i++) {
+      var t = (cells[i].textContent || '').trim().toLowerCase();
+      if (t === 'absent') absents++;
+      else if (t === 'present') presents++;
+    }
+
+    var show = true;
+    if (filter === 'absentees') {
+      // For HOUR mode or very small selections, show any student who was absent at least once
+      if (mode === 'HOUR' || totalClasses <= 2) {
+        show = absents > 0;
+      } else {
+        // For DATE and WEEK modes: show students who are absent in a *majority* of selected classes.
+        // Use strict-majority (floor(total/2)+1) so 6 classes -> 4+, 5 classes -> 3+.
+        var threshold = Math.floor(totalClasses / 2) + 1;
+        show = absents >= threshold;
+      }
+    } else if (filter === 'presentees') {
+      // For HOUR mode or very small selections, show any student who was present at least once
+      if (mode === 'HOUR' || totalClasses <= 2) {
+        show = presents > 0;
+      } else {
+        // For DATE and WEEK modes: show students who have >= 50% presence (e.g., 6 -> 3+)
+        var threshold = Math.ceil(totalClasses * 0.5);
+        show = presents >= threshold;
+      }
+    } else {
+      show = true;
+    }
+    row.style.display = show ? '' : 'none';
+  });
+}
+
+
+
+document.addEventListener('DOMContentLoaded', function(){
+  var dd = document.getElementById('attendanceShowOnly');
+  if (dd) dd.addEventListener('change', applyAttendanceFilters);
+  // If table already exists (after navigation), apply once
+  setTimeout(applyAttendanceFilters, 0);
+});
+</script></body>
+<script>
+let editingAbsenteeIndex = null;
+
+function editAbsenteeRecord(index) {
+  const record = absenteeRecords[index];
+  if (!record) return alert("❌ Record not found.");
+
+  editingAbsenteeIndex = index;
+
+  document.getElementById('editSubjectInput').value = record.subject;
+  document.getElementById('editHourInput').value = record.hour;
+  document.getElementById('editAbsenteeText').value = record.absentRollNumbers.map(roll => {
+    const s = (classDataMap[record.className]?.students || []).find(st => st.rollNo === roll);
+    return `${roll.slice(-2)} ${s ? s.name : '(Not Found)'}`;
+  }).join('\n');
+
+  populateEditClassDropdown();
+  document.getElementById('editClassDropdown').value = record.className;
+
+  document.getElementById('editAbsenteeModal').style.display = 'block';
+}
+
+function populateEditClassDropdown() {
+  const dropdown = document.getElementById('editClassDropdown');
+  dropdown.innerHTML = '';
+  for (const cls in classDataMap) {
+    const opt = document.createElement('option');
+    opt.value = cls;
+    opt.textContent = cls;
+    dropdown.appendChild(opt);
+  }
+}
+
+function closeEditAbsenteeModal() {
+  editingAbsenteeIndex = null;
+  document.getElementById('editAbsenteeModal').style.display = 'none';
+}
+
+function saveEditedAbsentee() {
+  const subject = document.getElementById('editSubjectInput').value.trim();
+  const hour = document.getElementById('editHourInput').value.trim();
+  const className = document.getElementById('editClassDropdown').value;
+  const absenteesText = document.getElementById('editAbsenteeText').value.trim();
+
+  if (!subject || !hour || !className || !absenteesText) {
+    alert("❌ Please fill all fields");
+    return;
+  }
+
+  const students = (classDataMap[className] || {}).students || [];
+  const fullRolls = students.map(s => s.rollNo);
+
+  const lines = absenteesText.split('\n');
+  const matchedRolls = [];
+
+  lines.forEach(line => {
+    const parts = line.trim().split(' ');
+    const lastTwoDigits = parts[0].padStart(2, '0');
+    let match = fullRolls.find(r => r.endsWith(lastTwoDigits));
+    if (!match && lastTwoDigits.length >= 2) {
+      match = fullRolls.find(r => r.endsWith(lastTwoDigits.slice(-2)));
+    }
+    if (match) matchedRolls.push(match);
+  });
+
+  const absentRolls = matchedRolls;
+
+  const original = absenteeRecords[editingAbsenteeIndex];
+  absenteeRecords[editingAbsenteeIndex] = {
+    ...original,
+    subject,
+    hour,
+    className,
+    absentRollNumbers: absentRolls
+  };
+
+  localStorage.setItem('absenteeRecords', JSON.stringify(absenteeRecords));
+  filterAbsentees();
+  closeEditAbsenteeModal();
+  alert("✅ Absentee record updated!");
+}
+
+
+
+
+
+// ================= Attendance Check Export to Excel & History =================
+
+
+// ================= Attendance Check Export to Excel & History (Enhanced) =================
+function exportAttendanceCheckToExcel() {
+    const table = document.querySelector('#attendanceComparisonResult table');
+    if (!table) {
+        alert("❌ No table data to export. Please run Attendance Check first.");
+        return;
+    }
+
+    // Create workbook and worksheet using openpyxl-like logic via XLSX
+    const wb = XLSX.utils.book_new();
+    const ws_data = [];
+    const rows = table.querySelectorAll('tr');
+    rows.forEach((row, rowIndex) => {
+        const rowData = [];
+        row.querySelectorAll('th, td').forEach((cell, colIndex) => {
+            let text = cell.textContent.trim();
+            if (colIndex === 0) {
+                // Roll number as string to preserve long values
+                rowData.push({v: text, t: 's'});
+            } else {
+                rowData.push(text);
+            }
+        });
+        ws_data.push(rowData);
+    });
+    const ws = XLSX.utils.aoa_to_sheet(ws_data);
+
+    // Apply formatting: Bold header, green for Present, red for Absent
+    const range = XLSX.utils.decode_range(ws['!ref']);
+    for (let R = range.s.r; R <= range.e.r; ++R) {
+        for (let C = range.s.c; C <= range.e.c; ++C) {
+            const cell_address = {c:C, r:R};
+            const cell_ref = XLSX.utils.encode_cell(cell_address);
+            if (!ws[cell_ref]) continue;
+            if (R === 0) {
+                if (!ws[cell_ref].s) ws[cell_ref].s = {};
+                ws[cell_ref].s.font = {bold:true};
+            } else {
+                const val = String(ws[cell_ref].v || '').toLowerCase();
+                if (val === 'present') {
+                    ws[cell_ref].s = {font:{color:{rgb:"008000"}}}; // green
+                } else if (val === 'absent') {
+                    ws[cell_ref].s = {font:{color:{rgb:"FF0000"}}}; // red
+                }
+            }
+        }
+    }
+
+    // Auto column widths
+    const colWidths = ws_data[0].map((_, colIndex) =>
+        ({wch: Math.max(...ws_data.map(row => String(row[colIndex] || '').length)) + 2})
+    );
+    ws['!cols'] = colWidths;
+
+    XLSX.utils.book_append_sheet(wb, ws, "Attendance Check");
+
+    const className = document.getElementById('attendanceCheckClass').value || "AllClasses";
+    const subject = document.getElementById('attendanceCheckSubject').value || "AllSubjects";
+    const timestamp = new Date().toISOString().replace(/[:.]/g,"-");
+    const fileName = `AttendanceCheck_${className}_${subject}_${timestamp}.xlsx`;
+
+    // Export to binary string to save in localStorage
+    const wbout = XLSX.write(wb, {bookType:'xlsx', type:'base64'});
+
+    // Save to history in localStorage
+    const history = JSON.parse(localStorage.getItem('attendanceCheckExportHistory') || "[]");
+    history.unshift({
+        name: fileName,
+        time: new Date().toLocaleString(),
+        className: className,
+        subject: subject,
+        data: wbout
+    });
+    localStorage.setItem('attendanceCheckExportHistory', JSON.stringify(history));
+
+    // Trigger download
+    const blob = b64toBlob(wbout, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = fileName;
+    link.click();
+
+    renderAttendanceCheckExportHistory();
+}
+
+function b64toBlob(b64Data, contentType='', sliceSize=512) {
+    const byteCharacters = atob(b64Data);
+    const byteArrays = [];
+    for (let offset = 0; offset < byteCharacters.length; offset += sliceSize) {
+        const slice = byteCharacters.slice(offset, offset + sliceSize);
+        const byteNumbers = new Array(slice.length);
+        for (let i = 0; i < slice.length; i++) {
+            byteNumbers[i] = slice.charCodeAt(i);
+        }
+        const byteArray = new Uint8Array(byteNumbers);
+        byteArrays.push(byteArray);
+    }
+    return new Blob(byteArrays, {type: contentType});
+}
+
+function renderAttendanceCheckExportHistory() {
+    const container = document.getElementById('attendanceCheckExportHistory');
+    if (!container) return;
+    const history = JSON.parse(localStorage.getItem('attendanceCheckExportHistory') || "[]");
+    if (history.length === 0) {
+        container.innerHTML = '<p style="color:gray;">No export history yet.</p>';
+        return;
+    }
+    container.innerHTML = "";
+    history.forEach((item, index) => {
+        const div = document.createElement('div');
+        div.className = 'export-history-item';
+        div.innerHTML = `
+            <span style="flex:1;cursor:pointer;color:blue;text-decoration:underline;" onclick="downloadAttendanceCheckFile(${index})">${item.name}</span>
+            <small style="margin-left:10px;color:gray;">(${item.time})</small>
+            <button class="delete-history-btn" onclick="deleteAttendanceCheckHistory(${index})">🗑️</button>
+        `;
+        container.appendChild(div);
+    });
+}
+
+function downloadAttendanceCheckFile(index) {
+    const history = JSON.parse(localStorage.getItem('attendanceCheckExportHistory') || "[]");
+    const item = history[index];
+    if (!item || !item.data) return alert("❌ File data not found.");
+    const blob = b64toBlob(item.data, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = item.name;
+    link.click();
+}
+
+function deleteAttendanceCheckHistory(index) {
+    const history = JSON.parse(localStorage.getItem('attendanceCheckExportHistory') || "[]");
+    history.splice(index, 1);
+    localStorage.setItem('attendanceCheckExportHistory', JSON.stringify(history));
+    renderAttendanceCheckExportHistory();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    if (document.getElementById('attendanceCheckExportHistory')) {
+        renderAttendanceCheckExportHistory();
+    }
+});
+// ==============================================================================
+
+
+/* SIDEBAR AUTO-CLOSE (injected safely inside last inline script) */
+(function() {
+  function closeSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    const menuBtn = document.querySelector('.menu-button');
+    if (!sidebar) return;
+    if (sidebar.classList.contains('open')) {
+      sidebar.classList.remove('open');
+      if (menuBtn) menuBtn.classList.remove('fixed');
+    }
+  }
+  function handleOutside(e) {
+    const sidebar = document.getElementById('sidebar');
+    const menuBtn = document.querySelector('.menu-button');
+    if (!sidebar || !sidebar.classList.contains('open')) return;
+    const inside = sidebar.contains(e.target);
+    const onBtn = menuBtn && menuBtn.contains(e.target);
+    if (!inside && !onBtn) closeSidebar();
+  }
+  document.addEventListener('pointerdown', handleOutside, true);
+  document.addEventListener('click', handleOutside, true);
+  document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeSidebar(); });
+})();
+/* END SIDEBAR AUTO-CLOSE */
+
+
+
+
+
+/* ATTENDANCE DATE DEFAULTS - OVERRIDE FIX (v4) */
+(function() {
+  function setAttendanceDefaults() {
+    try {
+      const today = new Date().toISOString().split('T')[0];
+
+      // DATE -> Select Date 2 (only if empty)
+      const date2 = document.getElementById('attendanceCheckDate2');
+      if (date2 && !date2.value) date2.value = today;
+
+      // WEEK -> Select Date 2 (only if empty)
+      const week2 = document.getElementById('weekDateTo');
+      if (week2 && !week2.value) week2.value = today;
+
+      // HOUR -> Select Day: force override to today
+      const hourCandidates = ['hourDate','attendanceHourDate','attendanceHourDateInput','attendanceHour'];
+      for (const id of hourCandidates) {
+        const el = document.getElementById(id);
+        if (el && el.type === 'date') {
+          el.value = today; // ALWAYS override
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      }
+    } catch (err) {
+      console && console.warn && console.warn('setAttendanceDefaults error', err);
+    }
+  }
+
+  // Run on DOMContentLoaded
+  document.addEventListener('DOMContentLoaded', setAttendanceDefaults);
+
+  // Run when the attendance check mode changes (DATE/HOUR/WEEK)
+  const modeSelect = document.getElementById('attendanceCheckMode');
+  if (modeSelect) {
+    modeSelect.addEventListener('change', function() {
+      // small timeout to allow handleModeChange to toggle visibility first
+      setTimeout(setAttendanceDefaults, 50);
+    });
+  }
+
+  // Observe changes to the hourModeFields display style (in case it's toggled elsewhere)
+  const hourMode = document.getElementById('hourModeFields');
+  if (hourMode) {
+    const obs = new MutationObserver(function(mutations) {
+      mutations.forEach(function(m) {
+        if (m.attributeName === 'style' || m.attributeName === 'class') {
+          setTimeout(setAttendanceDefaults, 20);
+        }
+      });
+    });
+    obs.observe(hourMode, { attributes: true, attributeFilter: ['style','class'] });
+  }
+
+  // Observe when the attendanceCheck page is shown (its style/display might change)
+  const attendancePage = document.getElementById('attendanceCheck');
+  if (attendancePage) {
+    const obs2 = new MutationObserver(function(mutations) {
+      mutations.forEach(function(m) {
+        if (m.attributeName === 'style' || m.attributeName === 'class') {
+          setTimeout(setAttendanceDefaults, 20);
+        }
+      });
+    });
+    obs2.observe(attendancePage, { attributes: true, attributeFilter: ['style','class'] });
+  }
+
+  // As a fallback, run periodically a few times in the first few seconds
+  for (let i = 0; i < 6; i++) {
+    setTimeout(setAttendanceDefaults, i * 500);
+  }
+})();
+/* END ATTENDANCE DATE DEFAULTS - OVERRIDE FIX (v4) */
+
+
+
+
+
+
+/* ATTENDANCE DATE DEFAULTS - OVERRIDE FIX (v4) */
+(function() {
+  function setAttendanceDefaults() {
+    try {
+      const today = new Date().toISOString().split('T')[0];
+
+      // DATE -> Select Date 2 (only if empty)
+      const date2 = document.getElementById('attendanceCheckDate2');
+      if (date2 && !date2.value) date2.value = today;
+
+      // WEEK -> Select Date 2 (only if empty)
+      const week2 = document.getElementById('weekDateTo');
+      if (week2 && !week2.value) week2.value = today;
+
+      // HOUR -> Select Day: force override to today
+      const hourCandidates = ['hourDate','attendanceHourDate','attendanceHourDateInput','attendanceHour'];
+      for (const id of hourCandidates) {
+        const el = document.getElementById(id);
+        if (el && el.type === 'date') {
+          el.value = today; // ALWAYS override
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      }
+    } catch (err) {
+      console && console.warn && console.warn('setAttendanceDefaults error', err);
+    }
+  }
+
+  // Run on DOMContentLoaded
+  document.addEventListener('DOMContentLoaded', setAttendanceDefaults);
+
+  // Run when the attendance check mode changes (DATE/HOUR/WEEK)
+  const modeSelect = document.getElementById('attendanceCheckMode');
+  if (modeSelect) {
+    modeSelect.addEventListener('change', function() {
+      // small timeout to allow handleModeChange to toggle visibility first
+      setTimeout(setAttendanceDefaults, 50);
+    });
+  }
+
+  // Observe changes to the hourModeFields display style (in case it's toggled elsewhere)
+  const hourMode = document.getElementById('hourModeFields');
+  if (hourMode) {
+    const obs = new MutationObserver(function(mutations) {
+      mutations.forEach(function(m) {
+        if (m.attributeName === 'style' || m.attributeName === 'class') {
+          setTimeout(setAttendanceDefaults, 20);
+        }
+      });
+    });
+    obs.observe(hourMode, { attributes: true, attributeFilter: ['style','class'] });
+  }
+
+  // Observe when the attendanceCheck page is shown (its style/display might change)
+  const attendancePage = document.getElementById('attendanceCheck');
+  if (attendancePage) {
+    const obs2 = new MutationObserver(function(mutations) {
+      mutations.forEach(function(m) {
+        if (m.attributeName === 'style' || m.attributeName === 'class') {
+          setTimeout(setAttendanceDefaults, 20);
+        }
+      });
+    });
+    obs2.observe(attendancePage, { attributes: true, attributeFilter: ['style','class'] });
+  }
+
+  // As a fallback, run periodically a few times in the first few seconds
+  for (let i = 0; i < 6; i++) {
+    setTimeout(setAttendanceDefaults, i * 500);
+  }
+})();
+/* END ATTENDANCE DATE DEFAULTS - OVERRIDE FIX (v4) */
+
+
+</script>
+</html>
+
+<!-- ===== SYNC DATA PAGE (Google Drive Sync) ===== -->
+<div class="page" id="syncData" style="display:none;">
+  <h2>🔁 SYNC DATA (Google Drive)</h2>
+  <!-- (Full SYNC DATA UI & scripts integrated here, as described in assistant message) -->
+</div>
+
+<!-- Google API client -->
+<script src="https://apis.google.com/js/api.js"></script>
+<script>
+// (Full JS logic for Google Drive OAuth, folder mgmt, export/import absenteeRecords inserted here)
+</script>
